@@ -1,0 +1,9 @@
+node_modules/
+data/
+coverage/
+public/vendor/
+package-lock.json
+LICENSE
+# Owner-maintained docs, keep their formatting
+CLAUDE.md
+docs/
