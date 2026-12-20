@@ -297,7 +297,7 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 - **Done when:** `docker compose up` starts, `/healthz` returns `{"ok":true}`, `npm test` runs (even with only 1 test)
 
 ### Phase 2 – Calculation logic (approx. 30 min)
-- [ ] `shared/calc.js` as in section 5
+- [x] `shared/calc.js` as in section 5
 - [ ] all required tests from section 5
 - **Done when:** all tests pass, no dependency on server or browser
 
