@@ -298,7 +298,7 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 
 ### Phase 2 – Calculation logic (approx. 30 min)
 - [x] `shared/calc.js` as in section 5
-- [ ] all required tests from section 5
+- [x] all required tests from section 5
 - **Done when:** all tests pass, no dependency on server or browser
 
 ### Phase 3 – Login & invites (approx. 45 min)
