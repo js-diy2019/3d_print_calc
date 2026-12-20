@@ -46,6 +46,60 @@ function withSettings(settings, overrides = {}) {
   return { ...input, settings: { ...input.settings, ...settings } };
 }
 
+describe('calculateJob – reference example from raspberry.tips', () => {
+  // Worked example from https://raspberry.tips/3d-druck-kostenrechner (section "3D-Druck-Kosten
+  // berechnen: Schritt für Schritt", read 2026-12-20): wall mount, 45 g PLA, 3 h 20 min print time,
+  // with the calculator's default values:
+  //   Filament      45 g ÷ 1000 × 20 €/kg × 1.05 (5 % waste)            = 0.945 €
+  //   Electricity   120 W × 3.33 h ÷ 1000 × 0.37 €/kWh                  = 0.148 €
+  //   Wear          (300 € ÷ 3000 h + 0.05 €/h) × 3.33 h                = 0.500 €
+  //   Failure risk  (0.945 € + 0.148 € + 0.500 €) × 10 %                = 0.159 €
+  //   Total                                                             ≈ 1.75 €
+  const input = {
+    quantity: 1,
+    partsPerPlate: 1,
+    printMinutesPerPlate: 200,
+    printer: {
+      purchasePriceCt: 30000,
+      upgradesCt: 0,
+      lifetimeHours: 3000,
+      avgPowerW: 120,
+      maintenanceCtPerHour: 5,
+      failureRate: 0.1,
+    },
+    filaments: [{ gramsPerPlate: 45, spoolPriceCt: 2000, spoolWeightG: 1000 }],
+    settings: {
+      electricityCtPerKwh: 37,
+      laborCtPerHour: 2500,
+      vatRate: 0.19,
+      smallBusiness: true,
+      materialWaste: 0.05,
+      rounding: 'none',
+    },
+  };
+
+  it('gives the same partial amounts', () => {
+    const r = calculateJob(input);
+    expect(r.materialCt).toBeCloseTo(94.5, 10);
+    expect(r.electricityCt).toBeCloseTo(14.8, 10);
+    expect(r.machineCt).toBeCloseTo(50, 10);
+    expect(r.failureCt).toBeCloseTo(15.93, 10);
+    expect(r.laborCt).toBe(0);
+    expect(r.costCt).toBeCloseTo(175.23, 10);
+    expect(r.netCt).toBe(175);
+  });
+
+  it('labor matches the formula "minutes ÷ 60 × hourly rate" (default 10 min at 25 €/h)', () => {
+    const r = calculateJob({ ...input, postMinutesPerPart: 10 });
+    expect(r.laborCt).toBeCloseTo((10 / 60) * 2500, 10);
+  });
+
+  it('break-even price matches "(cost + packaging) ÷ (1 − fees)" (10 % fee, 1 € packaging)', () => {
+    const r = calculateJob({ ...input, marketplaceFee: 0.1, packagingCtPerPart: 100 });
+    expect(r.netBeforeRoundingCt).toBeCloseTo((175.23 + 100) / 0.9, 10);
+  });
+});
+
 describe('calculateJob – cost items', () => {
   it('calculates every partial amount of a simple job', () => {
     const r = calculateJob(baseInput());
