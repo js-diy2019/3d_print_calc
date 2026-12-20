@@ -102,6 +102,21 @@ describe('database', () => {
     expect(value).toBe(32.47);
   });
 
+  it('stores the maintenance rate with fractional cents', () => {
+    freshDb();
+    const a = addUser('a@example.com');
+    const id = db
+      .prepare(
+        "INSERT INTO printers (user_id, name, lifetime_hours, maintenance_ct_per_hour) VALUES (?, 'P1S', 5000, 0.5)",
+      )
+      .run(a).lastInsertRowid;
+    const value = db
+      .prepare('SELECT maintenance_ct_per_hour FROM printers WHERE id = ?')
+      .pluck()
+      .get(id);
+    expect(value).toBe(0.5);
+  });
+
   it('deleting a user removes all their data', () => {
     freshDb();
     const a = addUser('a@example.com');

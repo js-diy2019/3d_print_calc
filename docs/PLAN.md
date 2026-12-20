@@ -80,7 +80,7 @@ allow only one filament per job and don't handle quantities properly.
 ## 4. Data model (SQLite)
 
 All money in **cents** (INTEGER). Percentages as REAL (e.g. `0.10` = 10 %).
-Exception: `electricity_ct_per_kwh` is REAL, because electricity tariffs have fractional cents (e.g. 32.47 ct/kWh).
+Exception: the unit rates `electricity_ct_per_kwh` and `maintenance_ct_per_hour` are REAL, because they have fractional cents (e.g. 32.47 ct/kWh, 0.5 ct/h).
 Every user table has `user_id` with `ON DELETE CASCADE` and an index on it.
 
 ```sql

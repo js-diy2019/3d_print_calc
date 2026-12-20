@@ -2,8 +2,9 @@
 --
 -- Conventions:
 --   * money in integer cents (*_ct), percentages as REAL fractions (0.10 = 10 %)
---   * exception: electricity_ct_per_kwh is REAL, because tariffs have fractional cents
---     (e.g. 32.47 ct/kWh); it is a unit rate, not an amount of money
+--   * exception: the unit rates electricity_ct_per_kwh and maintenance_ct_per_hour are REAL,
+--     because they have fractional cents (e.g. 32.47 ct/kWh, 0.5 ct/h); they are rates,
+--     not amounts of money
 --   * timestamps as ISO 8601 text in UTC
 --   * every table holding user data has user_id with ON DELETE CASCADE and an index on it
 --   * printers, filaments and customers have UNIQUE (id, user_id) so jobs can reference them
@@ -96,7 +97,7 @@ CREATE TABLE printers (
   upgrades_ct              INTEGER NOT NULL DEFAULT 0 CHECK (upgrades_ct >= 0),
   lifetime_hours           INTEGER NOT NULL CHECK (lifetime_hours > 0),
   avg_power_w              INTEGER NOT NULL DEFAULT 0 CHECK (avg_power_w >= 0),
-  maintenance_ct_per_hour  INTEGER NOT NULL DEFAULT 0 CHECK (maintenance_ct_per_hour >= 0),
+  maintenance_ct_per_hour  REAL    NOT NULL DEFAULT 0 CHECK (maintenance_ct_per_hour >= 0),
   failure_rate             REAL    NOT NULL DEFAULT 0 CHECK (failure_rate >= 0 AND failure_rate < 1),
   notes                    TEXT,
   is_default               INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
