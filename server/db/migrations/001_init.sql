@@ -2,6 +2,8 @@
 --
 -- Conventions:
 --   * money in integer cents (*_ct), percentages as REAL fractions (0.10 = 10 %)
+--   * exception: electricity_ct_per_kwh is REAL, because tariffs have fractional cents
+--     (e.g. 32.47 ct/kWh); it is a unit rate, not an amount of money
 --   * timestamps as ISO 8601 text in UTC
 --   * every table holding user data has user_id with ON DELETE CASCADE and an index on it
 --   * printers, filaments and customers have UNIQUE (id, user_id) so jobs can reference them
@@ -64,7 +66,7 @@ CREATE INDEX idx_invites_created_by ON invites (created_by);
 CREATE TABLE settings (
   user_id                  INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
   currency                 TEXT    NOT NULL DEFAULT 'EUR',
-  electricity_ct_per_kwh   INTEGER NOT NULL DEFAULT 35 CHECK (electricity_ct_per_kwh >= 0),
+  electricity_ct_per_kwh   REAL    NOT NULL DEFAULT 35 CHECK (electricity_ct_per_kwh >= 0),
   labor_ct_per_hour        INTEGER NOT NULL DEFAULT 0 CHECK (labor_ct_per_hour >= 0),
   vat_rate                 REAL    NOT NULL DEFAULT 0.19 CHECK (vat_rate >= 0 AND vat_rate < 1),
   small_business           INTEGER NOT NULL DEFAULT 0 CHECK (small_business IN (0, 1)),

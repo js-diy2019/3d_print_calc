@@ -88,6 +88,20 @@ describe('database', () => {
     expect(() => insertJob.run(b, printerA)).toThrow(/FOREIGN KEY/);
   });
 
+  it('stores the electricity price with fractional cents', () => {
+    freshDb();
+    const a = addUser('a@example.com');
+    db.prepare('INSERT INTO settings (user_id, electricity_ct_per_kwh) VALUES (?, ?)').run(
+      a,
+      32.47,
+    );
+    const value = db
+      .prepare('SELECT electricity_ct_per_kwh FROM settings WHERE user_id = ?')
+      .pluck()
+      .get(a);
+    expect(value).toBe(32.47);
+  });
+
   it('deleting a user removes all their data', () => {
     freshDb();
     const a = addUser('a@example.com');
