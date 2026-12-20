@@ -1,0 +1,120 @@
+# 3d_print_calc
+
+Web app for calculating the cost of 3D printing jobs: saved printers and filaments, several
+filaments per job, quantities vs. parts per plate, markup, fees, VAT / German small business rule,
+saved jobs and quotes. Multiple users (invite only), each user sees only their own data.
+
+The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
+
+**Stack:** Node.js 22, Express 5, SQLite (`better-sqlite3`), plain HTML/CSS/JS modules (no build
+step), Vitest, ESLint + Prettier. Runs as one Docker container behind Traefik.
+
+## Run locally (Node.js)
+
+Requires Node.js 22.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+The app runs on <http://localhost:3000>, the database is created in `data/app.sqlite` and
+migrations run automatically on start. Configuration comes from environment variables, see
+[`.env.example`](.env.example).
+
+| Command          | Purpose                                 |
+| ---------------- | --------------------------------------- |
+| `npm run dev`    | start with auto-restart on file changes |
+| `npm start`      | start without watch mode                |
+| `npm test`       | run all tests (Vitest)                  |
+| `npm run lint`   | ESLint + Prettier check                 |
+| `npm run format` | format all files with Prettier          |
+
+## Run locally (Docker)
+
+The production compose file publishes no ports (Traefik reaches the container directly).
+For local testing, add `compose.dev.yml`, which publishes port 3000:
+
+```bash
+cp .env.example .env
+```
+
+```bash
+docker compose -f docker-compose.yml -f compose.dev.yml up --build
+```
+
+Then open <http://localhost:3000/healthz> → `{"ok":true}`.
+
+## Configuration
+
+| Variable        | Default                       | Description                                     |
+| --------------- | ----------------------------- | ----------------------------------------------- |
+| `APP_HOST`      | `druck.julian-schirmer.eu`    | host name for the Traefik router rule           |
+| `APP_URL`       | `http://localhost:3000` (dev) | public URL, **required in production**          |
+| `SESSION_DAYS`  | `30`                          | session lifetime in days                        |
+| `PORT`          | `3000`                        | port inside the container                       |
+| `DATABASE_PATH` | `data/app.sqlite`             | SQLite file (in Docker: `/app/data/app.sqlite`) |
+| `APP_VERSION`   | `latest`                      | image tag that `docker compose` pulls from GHCR |
+
+No secrets belong in the repository; put them into `.env` on the server.
+
+## Docker image (GitHub Actions → GHCR)
+
+The workflow [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml) runs lint
+and tests, then builds the image for `linux/amd64`:
+
+- push to `main` → `ghcr.io/js-diy2019/3d_print_calc:latest`
+- tag `v*` (e.g. `v0.1.0`) → `ghcr.io/js-diy2019/3d_print_calc:v0.1.0`
+- pull requests → image is built but not pushed
+
+**One-time step after the first publish:** make the package public so the VPS can pull it without
+logging in: GitHub → your profile → _Packages_ → `3d_print_calc` → _Package settings_ →
+_Change visibility_ → _Public_. (GitHub offers no API for this, so the workflow can't do it.)
+
+## Deploy on the VPS
+
+Traefik already runs on the VPS (host network mode, cert resolver `letsencrypt`). The app only
+carries Traefik labels and publishes no ports.
+
+1. Create a DNS A record for `APP_HOST` pointing to the VPS.
+2. Create the compose project in `/docker/printcalc` with `docker-compose.yml` and a `.env` based on
+   `.env.example` (or use Hostinger Docker Manager → "Compose from URL").
+3. Start it:
+
+   ```bash
+   cd /docker/printcalc && docker compose pull && docker compose up -d
+   ```
+
+4. Check: `docker compose ps` shows `healthy`, and `https://<APP_HOST>/healthz` returns
+   `{"ok":true}`.
+
+**Update:** in Hostinger Docker Manager use "Update" / redeploy, or via SSH:
+
+```bash
+cd /docker/printcalc && docker compose pull && docker compose up -d
+```
+
+Fallback without GHCR (build on the server):
+
+```bash
+git pull && docker compose up -d --build
+```
+
+The SQLite database lives in the named volume `data` (`/app/data` in the container). Admin
+creation and backups follow in later phases (see the plan).
+
+## Project layout
+
+```
+server/        Express app (app.js builds it, index.js starts it), config, db + migrations
+shared/        calculation logic, imported by backend and frontend
+public/        frontend (HTML, CSS, JS modules, i18n strings in js/i18n/de.js)
+test/          Vitest tests
+```
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE).

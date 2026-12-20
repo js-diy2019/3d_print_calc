@@ -288,11 +288,11 @@ Run it daily via cron on the VPS (command goes into the README).
 Each phase = one pull request. Times are rough estimates for Claude Code.
 
 ### Phase 1 – Skeleton (approx. 30 min)
-- [ ] `package.json`, eslint, prettier, vitest, folder structure
-- [ ] Express app with `/healthz`, static serving of `public/`
-- [ ] Open SQLite, migration system, `001_init.sql` with **all** tables from section 4
-- [ ] Dockerfile, docker-compose.yml, .env.example, README (run locally + on VPS)
-- [ ] GitHub Actions workflow: on push to `main` and on tags `v*`, build the image (linux/amd64) and push to GHCR as `latest` and the tag; make the package public
+- [x] `package.json`, eslint, prettier, vitest, folder structure
+- [x] Express app with `/healthz`, static serving of `public/`
+- [x] Open SQLite, migration system, `001_init.sql` with **all** tables from section 4
+- [x] Dockerfile, docker-compose.yml, .env.example, README (run locally + on VPS)
+- [x] GitHub Actions workflow: on push to `main` and on tags `v*`, build the image (linux/amd64) and push to GHCR as `latest` and the tag; make the package public
 - **Done when:** `docker compose up` starts, `/healthz` returns `{"ok":true}`, `npm test` runs (even with only 1 test)
 
 ### Phase 2 – Calculation logic (approx. 30 min)
