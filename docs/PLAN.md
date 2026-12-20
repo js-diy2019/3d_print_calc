@@ -302,12 +302,12 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 - **Done when:** all tests pass, no dependency on server or browser
 
 ### Phase 3 – Login & invites (approx. 45 min)
-- [ ] Sessions, login, logout, `me`
-- [ ] CLI `create-admin`
-- [ ] Admin: create/revoke invite, deactivate user
-- [ ] Accept invite → create account + default settings
-- [ ] Rate limit, helmet, origin check
-- [ ] Tests: wrong/correct login, expired/used invite, deactivated user can't log in, non-admin gets 404 on admin routes
+- [x] Sessions, login, logout, `me`
+- [x] CLI `create-admin`
+- [x] Admin: create/revoke invite, deactivate user
+- [x] Accept invite → create account + default settings
+- [x] Rate limit, helmet, origin check
+- [x] Tests: wrong/correct login, expired/used invite, deactivated user can't log in, non-admin gets 404 on admin routes
 - **Done when:** sign-up is only possible with an invite and all auth tests pass
 
 ### Phase 4 – Printers, filaments, settings (approx. 45 min)

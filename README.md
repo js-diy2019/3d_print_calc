@@ -103,8 +103,33 @@ Fallback without GHCR (build on the server):
 git pull && docker compose up -d --build
 ```
 
-The SQLite database lives in the named volume `data` (`/app/data` in the container). Admin
-creation and backups follow in later phases (see the plan).
+The SQLite database lives in the named volume `data` (`/app/data` in the container). Backups
+follow in a later phase (see the plan).
+
+## Accounts
+
+There is no public sign-up: new accounts are created only through invite links.
+
+**First admin:** create it on the server with the CLI. It asks for the password twice (hidden
+input, at least 10 characters):
+
+```bash
+cd /docker/printcalc && docker compose exec app node server/cli.js create-admin you@example.com --name "Your Name"
+```
+
+Without an interactive terminal, pipe the password in (`-T` disables the TTY):
+
+```bash
+echo 'your password' | docker compose exec -T app node server/cli.js create-admin you@example.com
+```
+
+**Invite users:** as admin, create an invite (optionally bound to an email address). The link is
+shown only once and is valid for 7 days and for one account. Admins can revoke open invites and
+deactivate or reactivate users; deactivating ends all of that user's sessions.
+
+**Security:** passwords are hashed with argon2id. Session cookies are `HttpOnly`, `SameSite=Lax`
+and `Secure` (when `APP_URL` is https). Session and invite tokens are stored only as SHA-256
+hashes. Login and invite acceptance are limited to 10 attempts per 15 minutes per IP.
 
 ## Project layout
 
