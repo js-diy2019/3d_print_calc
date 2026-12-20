@@ -1,0 +1,8 @@
+# Local development only: publish the app on http://localhost:3000.
+# Usage: docker compose -f docker-compose.yml -f compose.dev.yml up --build
+services:
+  app:
+    ports:
+      - '3000:3000'
+    environment:
+      APP_URL: http://localhost:3000

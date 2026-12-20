@@ -1,0 +1,21 @@
+services:
+  app:
+    image: ghcr.io/js-diy2019/3d_print_calc:${APP_VERSION:-latest}
+    build: . # used only for local development
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/app/data
+    # no "ports:" – Traefik (host network mode) reaches the container directly
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.printcalc.rule=Host(`${APP_HOST:-druck.julian-schirmer.eu}`)
+      - traefik.http.routers.printcalc.entrypoints=websecure
+      - traefik.http.routers.printcalc.tls=true
+      - traefik.http.routers.printcalc.tls.certresolver=letsencrypt
+      - traefik.http.services.printcalc.loadbalancer.server.port=3000
+
+volumes:
+  data:
