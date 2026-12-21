@@ -11,7 +11,7 @@ services:
     # no "ports:" – Traefik (host network mode) reaches the container directly
     labels:
       - traefik.enable=true
-      - traefik.http.routers.printcalc.rule=Host(`${APP_HOST:-druck.xxx.eu}`)
+      - traefik.http.routers.printcalc.rule=Host(`${APP_HOST:-3dprint.13861688.xyz}`)
       - traefik.http.routers.printcalc.entrypoints=websecure
       - traefik.http.routers.printcalc.tls=true
       - traefik.http.routers.printcalc.tls.certresolver=letsencrypt

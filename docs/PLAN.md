@@ -29,7 +29,7 @@ allow only one filament per job and don't handle quantities properly.
 - **Google sign-in:** later (phase 9). The data model is prepared for it **now** (table `auth_identities`).
 - **Reverse proxy:** Traefik already runs on the VPS as container `traefik-traefik-1` in **host network mode** (listens on :80/:443). Docker provider with `exposedbydefault=false`, entrypoints `web` (redirects to HTTPS) and `websecure`, cert resolver `letsencrypt` (HTTP challenge). There is **no shared proxy network**: Traefik reaches containers via their IP on the project's own bridge network. The app only gets Traefik labels and publishes no ports.
 - **Existing app on the same VPS:** `arbeitszeit` (`zeit.julian-schirmer.eu`, compose project in `/docker/arbeitszeit`). Use it as the reference for labels.
-- **Domain:** `druck.julian-schirmer.eu` (proposal, DNS A record still to be created).
+- **Domain:** `3dprint.13861688.xyz` (DNS record set up by the owner on 2026-12-21).
 - **Hosting:** Hostinger VPS with Docker template. One Docker container, SQLite file in a volume.
 - **Images:** GitHub Actions builds the image and pushes it to GHCR (`ghcr.io/js-diy2019/3d_print_calc`). The VPS only pulls the image, so it works with Hostinger Docker Manager and needs no build tools on the server.
 - **Language:** repository content in English, UI in German (via i18n file), conversation with the owner in German.
@@ -267,8 +267,8 @@ Deploy the compose project in `/docker/printcalc` (same convention as `/docker/a
 **.env.example:**
 
 ```
-APP_HOST=druck.julian-schirmer.eu
-APP_URL=https://druck.julian-schirmer.eu
+APP_HOST=3dprint.13861688.xyz
+APP_URL=https://3dprint.13861688.xyz
 SESSION_DAYS=30
 # Later, for Google sign-in:
 # GOOGLE_CLIENT_ID=
@@ -340,7 +340,7 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 
 ### Phase 8 – Deployment (approx. 15 min, together with the owner)
 - [ ] Traefik is already running (checked 2026-12-20) – nothing to do
-- [ ] Create DNS A record `druck.julian-schirmer.eu` → VPS IP
+- [x] Create DNS A record `3dprint.13861688.xyz` → VPS IP
 - [ ] Deploy via Docker Manager "Compose from URL" (or SSH), set the environment variables from `.env.example`
 - [ ] Create admin, invite first user
 - [ ] Set up backup cron

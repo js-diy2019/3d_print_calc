@@ -52,7 +52,7 @@ Then open <http://localhost:3000/healthz> → `{"ok":true}`.
 
 | Variable        | Default                       | Description                                     |
 | --------------- | ----------------------------- | ----------------------------------------------- |
-| `APP_HOST`      | `druck.xxx.eu`                | host name for the Traefik router rule           |
+| `APP_HOST`      | `3dprint.13861688.xyz`        | host name for the Traefik router rule           |
 | `APP_URL`       | `http://localhost:3000` (dev) | public URL, **required in production**          |
 | `SESSION_DAYS`  | `30`                          | session lifetime in days                        |
 | `PORT`          | `3000`                        | port inside the container                       |
