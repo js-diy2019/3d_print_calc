@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError, notFound } from '../httpError.js';
-import { parse } from '../validate.js';
+import { parse, parseId } from '../validate.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { generateToken, hashToken } from '../auth/tokens.js';
 import { deleteUserSessions } from '../auth/sessions.js';
@@ -16,14 +16,6 @@ const createInviteSchema = z.object({
 const updateUserSchema = z.object({
   isActive: z.boolean(),
 });
-
-const idSchema = z.coerce.number().int().positive();
-
-function parseId(value) {
-  const result = idSchema.safeParse(value);
-  if (!result.success) throw notFound();
-  return result.data;
-}
 
 function inviteStatus(row, now) {
   if (row.used_at) return 'used';
