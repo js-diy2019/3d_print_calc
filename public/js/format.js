@@ -9,6 +9,21 @@ export function formatEuro(cents) {
   return euroFormat.format(Math.round(cents) / 100);
 }
 
+const unitEuroFormat = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+});
+
+/**
+ * Unit price: like formatEuro, but with up to 4 decimals when it is not a whole cent amount,
+ * so quantity × unit price matches the line total (24.6 ct → "0,246 €").
+ */
+export function formatUnitEuro(cents) {
+  return unitEuroFormat.format(Math.round(cents * 100) / 10000);
+}
+
 /** 1234.5 → "1.234,5" with at most `maxDecimals` decimals. */
 export function formatNumber(value, maxDecimals = 2) {
   return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: maxDecimals }).format(value);

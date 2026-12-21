@@ -325,10 +325,10 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 - **Done when:** drop a file → time and grams are filled in → price appears immediately
 
 ### Phase 6 – Jobs & quotes (approx. 45 min)
-- [ ] Save jobs with snapshot, list, filter, search, duplicate, recalculate
-- [ ] Optional customers
-- [ ] Quote print view, CSV export (semicolon, German number format, UTF-8 with BOM for Excel)
-- [ ] Isolation tests for jobs, customers, export
+- [x] Save jobs with snapshot, list, filter, search, duplicate, recalculate
+- [x] Optional customers
+- [x] Quote print view, CSV export (semicolon, German number format, UTF-8 with BOM for Excel)
+- [x] Isolation tests for jobs, customers, export
 - **Done when:** a saved quote does **not** change after a filament price change
 
 ### Phase 7 – Polish (approx. 30 min)

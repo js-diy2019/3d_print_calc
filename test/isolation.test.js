@@ -1,7 +1,7 @@
 // Hard rule 1: user B can neither read, update nor delete user A's data (always 404).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { setupTestApp, createUser, loginAs } from './helpers.js';
-import { PRINTER, FILAMENT } from './data.js';
+import { PRINTER, FILAMENT, CUSTOMER, jobBody } from './data.js';
 
 let ctx;
 let userA;
@@ -18,6 +18,7 @@ afterEach(() => ctx.db.close());
 const RESOURCES = [
   { name: 'printers', path: '/api/printers', key: 'printer', body: PRINTER },
   { name: 'filaments', path: '/api/filaments', key: 'filament', body: FILAMENT },
+  { name: 'customers', path: '/api/customers', key: 'customer', body: CUSTOMER },
 ];
 
 describe.each(RESOURCES)('isolation: $name', ({ path, key, body }) => {
@@ -84,5 +85,87 @@ describe('isolation: settings', () => {
     await userA.put('/api/settings', { ...settingsA, companyName: 'A Werkstatt' });
     expect((await userB.get('/api/settings')).body.settings.companyName).toBeNull();
     expect((await userA.get('/api/settings')).body.settings.companyName).toBe('A Werkstatt');
+  });
+});
+
+describe('isolation: jobs', () => {
+  let jobA;
+  let printerA;
+  let filamentA;
+  let customerA;
+  let printerB;
+  let filamentB;
+  beforeEach(async () => {
+    printerA = (await userA.post('/api/printers', PRINTER)).body.printer;
+    filamentA = (await userA.post('/api/filaments', FILAMENT)).body.filament;
+    customerA = (await userA.post('/api/customers', CUSTOMER)).body.customer;
+    printerB = (await userB.post('/api/printers', PRINTER)).body.printer;
+    filamentB = (await userB.post('/api/filaments', FILAMENT)).body.filament;
+    jobA = (
+      await userA.post(
+        '/api/jobs',
+        jobBody(printerA.id, [filamentA.id], { title: 'Geheim', customerId: customerA.id }),
+      )
+    ).body.job;
+  });
+
+  it("user B does not see user A's jobs in the list or the export", async () => {
+    expect((await userB.get('/api/jobs')).body.jobs).toEqual([]);
+    expect((await userB.get('/api/jobs?q=Geheim')).body.jobs).toEqual([]);
+    const csv = await userB.get('/api/jobs/export.csv');
+    expect(csv.status).toBe(200);
+    expect(csv.text).not.toContain('Geheim');
+    expect(csv.text.trimEnd().split('\r\n')).toHaveLength(1);
+    expect((await userA.get('/api/jobs/export.csv')).text).toContain('Geheim');
+  });
+
+  it("user B cannot read, update or delete user A's job → 404", async () => {
+    const path = `/api/jobs/${jobA.id}`;
+    expect((await userB.get(path)).status).toBe(404);
+    const update = await userB.put(path, jobBody(printerB.id, [filamentB.id], { title: 'stolen' }));
+    expect(update.status).toBe(404);
+    expect((await userB.delete(path)).status).toBe(404);
+    expect((await userB.post(`${path}/duplicate`)).status).toBe(404);
+    expect((await userB.post(`${path}/recalculate`)).status).toBe(404);
+    const job = (await userA.get(path)).body.job;
+    expect(job.title).toBe('Geheim');
+    expect(job.result).toEqual(jobA.result);
+    expect((await userB.get('/api/jobs')).body.jobs).toEqual([]);
+  });
+
+  it('the answer is the same as for a job that does not exist', async () => {
+    const foreign = await userB.get(`/api/jobs/${jobA.id}`);
+    const missing = await userB.get('/api/jobs/999999');
+    expect(foreign.status).toBe(missing.status);
+    expect(foreign.body).toEqual(missing.body);
+  });
+
+  it("user B cannot use user A's printer, filament or customer", async () => {
+    const cases = [
+      [jobBody(printerA.id, [filamentB.id]), 'printerId', true],
+      [jobBody(printerB.id, [filamentA.id]), 'filaments.0.filamentId', true],
+      // POST /api/calc has no customer
+      [jobBody(printerB.id, [filamentB.id], { customerId: customerA.id }), 'customerId', false],
+    ];
+    for (const [body, field, alsoCalc] of cases) {
+      const paths = alsoCalc ? ['/api/jobs', '/api/calc'] : ['/api/jobs'];
+      for (const path of paths) {
+        const res = await userB.post(path, body);
+        expect(res.status).toBe(400);
+        expect(res.body.fields).toEqual([{ field, code: 'not_found' }]);
+      }
+    }
+    expect((await userB.get('/api/jobs')).body.jobs).toEqual([]);
+  });
+
+  it("user B's price changes do not touch user A's job", async () => {
+    await userB.put(`/api/filaments/${filamentB.id}`, { ...FILAMENT, spoolPriceCt: 9999 });
+    expect((await userA.get(`/api/jobs/${jobA.id}`)).body.job.pricesChanged).toBe(false);
+  });
+
+  it("deleting user B's customer with the same id range leaves user A's job linked", async () => {
+    const customerB = (await userB.post('/api/customers', CUSTOMER)).body.customer;
+    await userB.delete(`/api/customers/${customerB.id}`);
+    expect((await userA.get(`/api/jobs/${jobA.id}`)).body.job.customerId).toBe(customerA.id);
   });
 });

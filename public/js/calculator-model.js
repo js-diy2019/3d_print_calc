@@ -51,6 +51,7 @@ export function defaultState({ printers, filaments, settings }) {
     packaging: centsToInput(settings.defaultPackagingCt),
     discount: '0',
     importInfo: null,
+    sourceFileName: null,
   };
 }
 
@@ -270,5 +271,88 @@ export function segmentAmounts(result) {
     fee: result.marketplaceFeeCt,
     profit: Math.max(0, result.profitCt),
     vat: result.vatCt,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Saved jobs
+// ---------------------------------------------------------------------------
+
+export const JOB_STATUSES = ['draft', 'quote', 'order', 'done', 'cancelled'];
+
+/** The calculation part of a job body for the API, from the state and its calculation input. */
+export function jobPayload(state, input) {
+  return {
+    printerId: Number(state.printerId),
+    quantity: input.quantity,
+    partsPerPlate: input.partsPerPlate,
+    printMinutesPerPlate: input.printMinutesPerPlate,
+    prepMinutesPerPlate: input.prepMinutesPerPlate,
+    postMinutesPerPart: input.postMinutesPerPart,
+    markup: input.markup,
+    marketplaceFee: input.marketplaceFee,
+    packagingCtPerPart: input.packagingCtPerPart,
+    discount: input.discount,
+    filaments: input.filaments.map((f) => ({ filamentId: f.id, gramsPerPlate: f.gramsPerPlate })),
+    extras: input.extras.map((e) => ({ ...e, label: e.label.trim() })),
+    sourceFileName: state.importInfo?.fileName ?? state.sourceFileName ?? null,
+  };
+}
+
+const optionalNumber = (value) => (value ? toInputNumber(value) : '');
+
+/** Calculator state for editing a saved job. */
+export function stateFromJob(job) {
+  const total = job.printMinutesPerPlate;
+  const hours = Math.floor(total / 60);
+  return {
+    printerId: String(job.printerId),
+    quantity: String(job.quantity),
+    partsPerPlate: String(job.partsPerPlate),
+    printHours: total > 0 ? String(hours) : '',
+    printMins: total > 0 ? toInputNumber(total - hours * 60, 2) : '',
+    filaments:
+      job.filaments.length > 0
+        ? job.filaments.map((f) => filamentRow(f.filamentId, toInputNumber(f.gramsPerPlate, 2)))
+        : [filamentRow()],
+    prepMinutesPerPlate: optionalNumber(job.prepMinutesPerPlate),
+    postMinutesPerPart: optionalNumber(job.postMinutesPerPart),
+    extras: job.extras.map((e) => ({
+      ...extraRow(),
+      label: e.label,
+      quantity: toInputNumber(e.quantity),
+      unitPrice: centsToInput(e.unitPriceCt),
+      per: e.per,
+    })),
+    markup: toInputNumber(job.markup * 100),
+    marketplaceFee: toInputNumber(job.marketplaceFee * 100),
+    packaging: centsToInput(job.packagingCtPerPart),
+    discount: toInputNumber(job.discount * 100),
+    importInfo: null,
+    sourceFileName: job.sourceFileName,
+  };
+}
+
+/**
+ * The library as the server calculates an edited job: the job's printer, filaments and
+ * settings with their frozen snapshot prices (usable even when archived), everything else
+ * with current prices.
+ */
+export function libraryForJob(library, job) {
+  const { snapshot } = job;
+  const withSnapshot = (items, frozen) => {
+    const result = items.map((item) => {
+      const match = frozen.find((f) => f.id === item.id);
+      return match ? { ...item, ...match, name: item.name, archived: false } : item;
+    });
+    for (const f of frozen) {
+      if (!items.some((item) => item.id === f.id)) result.push({ ...f, archived: false });
+    }
+    return result;
+  };
+  return {
+    printers: withSnapshot(library.printers, [snapshot.printer]),
+    filaments: withSnapshot(library.filaments, snapshot.filaments),
+    settings: { ...library.settings, ...snapshot.settings },
   };
 }

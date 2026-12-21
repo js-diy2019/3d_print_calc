@@ -143,6 +143,19 @@ scripts/       vendor.js copies browser libraries from node_modules to public/ve
 test/          Vitest tests, sample slicer files in test/fixtures/
 ```
 
+## Jobs and quotes
+
+A calculation can be saved as a job (with an optional customer and a status: draft, quote,
+order, done, cancelled). When a job is saved, the printer, filament and settings prices it uses are
+frozen in a snapshot, so later price changes don't change an old quote. The job page shows when
+prices have changed since; "Mit aktuellen Preisen neu berechnen" updates the snapshot on purpose.
+Editing a job keeps the frozen prices; a printer or filament newly added to the job is priced at
+its current value. A duplicate is a new draft with current prices.
+
+The quote page is a print view: use the browser's print dialog to save it as a PDF. Company name,
+address and footer come from the settings. The job list can be exported as CSV for Excel
+(semicolon, decimal comma, UTF-8 with BOM), filtered like the list.
+
 ## Slicer file import
 
 The calculator reads print time and filament usage from a slicer file dropped onto the page. The

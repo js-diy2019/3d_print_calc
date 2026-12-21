@@ -17,6 +17,8 @@ import { createForm, errorText } from '../forms.js';
  * @param {object} config.defaults    initial values for a new item
  * @param {(item) => (string|Node)[]} config.details  lines shown on the card
  * @param {(item) => string[]} [config.badges]
+ * @param {boolean} [config.archivable=true]  false: no archive button (customers)
+ * @param {(item) => string} [config.confirmDelete]  confirmation text for deleting
  */
 export async function renderLibrary(container, config) {
   const status = h('div', { 'aria-live': 'polite' });
@@ -103,15 +105,17 @@ export async function renderLibrary(container, config) {
               { type: 'button', class: 'btn btn-small', onClick: () => openForm(item) },
               t('action.edit'),
             ),
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn btn-small',
-            onClick: () => setArchived(item, !item.archived),
-          },
-          item.archived ? t('action.restore') : t('action.archive'),
-        ),
+        config.archivable === false
+          ? null
+          : h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn btn-small',
+                onClick: () => setArchived(item, !item.archived),
+              },
+              item.archived ? t('action.restore') : t('action.archive'),
+            ),
         h(
           'button',
           { type: 'button', class: 'btn btn-small btn-danger', onClick: () => remove(item) },
@@ -175,7 +179,9 @@ export async function renderLibrary(container, config) {
   }
 
   async function remove(item) {
-    if (!window.confirm(t('library.confirmDelete', { name: item.name }))) return;
+    const question =
+      config.confirmDelete?.(item) ?? t('library.confirmDelete', { name: item.name });
+    if (!window.confirm(question)) return;
     try {
       await api.delete(`${config.path}/${item.id}`);
       replace(status);

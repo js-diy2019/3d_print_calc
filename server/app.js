@@ -10,6 +10,9 @@ import { adminRouter } from './routes/admin.js';
 import { printersRouter } from './routes/printers.js';
 import { filamentsRouter } from './routes/filaments.js';
 import { settingsRouter } from './routes/settings.js';
+import { customersRouter } from './routes/customers.js';
+import { jobsRouter } from './routes/jobs.js';
+import { calcRouter } from './routes/calc.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -50,6 +53,9 @@ export function createApp({ db, config, rateLimit = {} }) {
   api.use('/printers', printersRouter());
   api.use('/filaments', filamentsRouter());
   api.use('/settings', settingsRouter());
+  api.use('/customers', customersRouter());
+  api.use('/jobs', jobsRouter());
+  api.use('/calc', calcRouter());
   api.use(apiNotFound);
   app.use('/api', api);
 
