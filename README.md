@@ -136,7 +136,8 @@ hashes. Login and invite acceptance are limited to 10 attempts per 15 minutes pe
 ```
 server/        Express app (app.js builds it, index.js starts it), config, db + migrations
 shared/        calculation logic, imported by backend and frontend
-public/        frontend (HTML, CSS, JS modules, i18n strings in js/i18n/de.js)
+public/        frontend without build step: js/app.js (hash router), js/views/*, js/forms.js,
+               js/format.js (German numbers), all UI strings in js/i18n/de.js
 test/          Vitest tests
 ```
 

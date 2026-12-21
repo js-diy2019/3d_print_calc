@@ -311,9 +311,9 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 - **Done when:** sign-up is only possible with an invite and all auth tests pass
 
 ### Phase 4 – Printers, filaments, settings (approx. 45 min)
-- [ ] API + validation with zod
-- [ ] Frontend pages incl. base layout, navigation, login page, `i18n/de.js`
-- [ ] **Isolation tests** for printers, filaments, settings (user B → 404)
+- [x] API + validation with zod
+- [x] Frontend pages incl. base layout, navigation, login page, `i18n/de.js`
+- [x] **Isolation tests** for printers, filaments, settings (user B → 404)
 - **Done when:** after login, printers and filaments can be created, edited and archived
 
 ### Phase 5 – Calculator + file import (approx. 60 min)
