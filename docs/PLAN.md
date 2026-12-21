@@ -339,11 +339,11 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 - **Done when:** a newly invited user gets to their first quote without help
 
 ### Phase 8 – Deployment (approx. 15 min, together with the owner)
-- [ ] Traefik is already running (checked 2026-12-20) – nothing to do
+- [x] Traefik is already running (checked 2026-12-20) – nothing to do
 - [x] Create DNS A record `3dprint.13861688.xyz` → VPS IP
-- [ ] Deploy via Docker Manager "Compose from URL" (or SSH), set the environment variables from `.env.example`
-- [ ] Create admin, invite first user
-- [ ] Set up backup cron
+- [x] Deploy via Docker Manager "Compose from URL" (or SSH), set the environment variables from `.env.example`
+- [x] Create admin, invite first user
+- [x] Set up backup cron
 
 ### Phase 9 – Google sign-in (later)
 - [ ] OpenID Connect with the `openid-client` library
