@@ -3,9 +3,10 @@
 import { h, replace, message } from '../dom.js';
 import { t, has } from '../i18n/index.js';
 import { api } from '../api.js';
-import { errorText } from '../forms.js';
+import { createForm, errorText } from '../forms.js';
+import { resultElements } from './result.js';
 import { calculateJob, CalcError } from '/shared/calc.js';
-import { formatEuro, formatNumber, formatPercent, formatDuration } from '../format.js';
+import { formatEuro, formatNumber, formatDuration, parseNumber } from '../format.js';
 import {
   defaultState,
   reconcileState,
@@ -14,8 +15,10 @@ import {
   filamentRow,
   extraRow,
   rowGrams,
-  SEGMENTS,
-  segmentAmounts,
+  jobPayload,
+  stateFromJob,
+  libraryForJob,
+  JOB_STATUSES,
 } from '../calculator-model.js';
 import { importFile, combinePlates } from '../import/index.js';
 
@@ -29,15 +32,61 @@ function loadSaved(user) {
   }
 }
 
-export async function render(container, { user }) {
+/** Fields for saving the calculation as a job. */
+function jobFields(customers) {
+  return [
+    {
+      name: 'title',
+      label: t('jobs.titleField'),
+      kind: 'text',
+      required: true,
+      maxLength: 200,
+      placeholder: t('jobs.titlePlaceholder'),
+      wide: true,
+    },
+    {
+      name: 'customerId',
+      label: t('jobs.customer'),
+      kind: 'select',
+      options: [
+        { value: '', label: t('jobs.noCustomer') },
+        ...customers.map((c) => ({ value: String(c.id), label: c.name })),
+      ],
+      hint: customers.length === 0 ? t('jobs.customerHint') : null,
+    },
+    {
+      name: 'status',
+      label: t('jobs.status'),
+      kind: 'select',
+      required: true,
+      options: JOB_STATUSES.map((status) => ({ value: status, label: t(`jobs.status.${status}`) })),
+    },
+    { name: 'notes', label: t('jobs.notes'), kind: 'textarea', maxLength: 5000 },
+  ];
+}
+
+/**
+ * The calculator. Without `id` it is the home page (state kept in sessionStorage);
+ * with `id` it edits a saved job, calculated with the job's frozen prices.
+ */
+export async function render(container, { user, id, navigate }) {
   let library;
+  let customers;
+  let job = null;
   try {
-    const [p, f, s] = await Promise.all([
+    const [p, f, s, c, j] = await Promise.all([
       api.get('/printers'),
       api.get('/filaments'),
       api.get('/settings'),
+      api.get('/customers'),
+      id ? api.get(`/jobs/${id}`) : null,
     ]);
     library = { printers: p.printers, filaments: f.filaments, settings: s.settings };
+    customers = c.customers;
+    if (j) {
+      job = j.job;
+      library = libraryForJob(library, job);
+    }
   } catch (error) {
     replace(container, message(errorText(error), 'error'));
     return;
@@ -60,10 +109,15 @@ export async function render(container, { user }) {
     return;
   }
 
-  let state = reconcileState(loadSaved(user), library);
+  const initialState = () => (job ? stateFromJob(job) : defaultState(library));
+  let state = job ? stateFromJob(job) : reconcileState(loadSaved(user), library);
   let pendingPlates = null; // several plates in a 3MF: the user picks one
+  let currentInput = null; // valid calculation input, or null
 
-  const save = () => sessionStorage.setItem(storageKey(user), JSON.stringify(state));
+  // an edited job is not kept: it starts from the saved job each time
+  const save = () => {
+    if (!job) sessionStorage.setItem(storageKey(user), JSON.stringify(state));
+  };
 
   // ---------------------------------------------------------------------------
   // Inputs
@@ -625,13 +679,15 @@ export async function render(container, { user }) {
           type: 'button',
           class: 'btn',
           onClick: () => {
-            if (!window.confirm(t('calculator.confirmReset'))) return;
-            state = defaultState(library);
+            if (!window.confirm(t(job ? 'calculator.confirmDiscard' : 'calculator.confirmReset'))) {
+              return;
+            }
+            state = initialState();
             renderInputs();
             update();
           },
         },
-        t('calculator.reset'),
+        t(job ? 'calculator.discard' : 'calculator.reset'),
       ),
     );
   }
@@ -648,16 +704,80 @@ export async function render(container, { user }) {
       const el = fieldErrors.get(key);
       if (el) el.textContent = t(messageKey);
     }
+    currentInput = null;
     if (!input) {
       showPlaceholder(missing ? t(missing) : t('calculator.fixErrors'));
+    } else {
+      try {
+        showResult(calculateJob(input));
+        currentInput = input;
+      } catch (error) {
+        if (!(error instanceof CalcError)) throw error;
+        showPlaceholder(t('calculator.fixErrors'));
+      }
+    }
+    if (saveButton) saveButton.disabled = !currentInput;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Save as job
+  // ---------------------------------------------------------------------------
+
+  const saveBox = h('section', { class: 'panel calc-save' });
+  let saveButton = null;
+
+  function renderSaveBox(open) {
+    if (!job && !open) {
+      saveButton = h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn btn-primary btn-block',
+          disabled: !currentInput,
+          onClick: () => renderSaveBox(true),
+        },
+        t('calculator.saveAsJob'),
+      );
+      replace(saveBox, saveButton);
       return;
     }
-    try {
-      showResult(calculateJob(input));
-    } catch (error) {
-      if (!(error instanceof CalcError)) throw error;
-      showPlaceholder(t('calculator.fixErrors'));
-    }
+    saveButton = null;
+    const form = createForm({
+      fields: jobFields(customers),
+      values: job
+        ? {
+            title: job.title,
+            customerId: String(job.customerId ?? ''),
+            status: job.status,
+            notes: job.notes ?? '',
+          }
+        : { status: 'draft', customerId: '' },
+      submitLabel: job ? t('calculator.saveChanges') : t('action.save'),
+      onCancel: job ? () => navigate(`/jobs/${job.id}`) : () => renderSaveBox(false),
+      onSubmit: async (values) => {
+        if (!currentInput) {
+          form.showStatus(t('calculator.fixBeforeSave'), 'error');
+          return;
+        }
+        const body = {
+          ...jobPayload(state, currentInput),
+          title: values.title,
+          status: values.status,
+          customerId: values.customerId ? Number(values.customerId) : null,
+          notes: values.notes,
+        };
+        const saved = job
+          ? (await api.put(`/jobs/${job.id}`, body)).job
+          : (await api.post('/jobs', body)).job;
+        navigate(`/jobs/${saved.id}`);
+      },
+    });
+    replace(
+      saveBox,
+      h('h3', {}, job ? t('calculator.jobDetails') : t('calculator.saveAsJob')),
+      form.element,
+    );
+    if (!job) saveBox.querySelector('input')?.focus();
   }
 
   function showPlaceholder(text) {
@@ -671,149 +791,12 @@ export async function render(container, { user }) {
   }
 
   function showResult(r) {
-    const small = library.settings.smallBusiness;
-    const amounts = segmentAmounts(r);
-    const total = Object.values(amounts).reduce((a, b) => a + b, 0);
-    const shown = SEGMENTS.filter((s) => amounts[s.key] > 0.5);
-
-    const tooltip = h('div', { class: 'bar-tooltip', role: 'status', hidden: true });
-    const bar = h(
-      'div',
-      { class: 'bar', role: 'img', 'aria-label': t('calculator.barLabel') },
-      shown.map((s) => {
-        const text = `${t(s.label)}: ${formatEuro(amounts[s.key])} (${formatPercent(amounts[s.key] / total, 0)})`;
-        const segment = h('span', {
-          class: `bar-segment seg-${s.key}`,
-          tabindex: 0,
-          'aria-label': text,
-          dataset: { key: s.key },
-        });
-        segment.style.flexGrow = String(amounts[s.key]);
-        const show = () => {
-          tooltip.textContent = text;
-          tooltip.hidden = false;
-        };
-        segment.addEventListener('pointerenter', show);
-        segment.addEventListener('focus', show);
-        segment.addEventListener('click', show);
-        segment.addEventListener('pointerleave', () => (tooltip.hidden = true));
-        segment.addEventListener('blur', () => (tooltip.hidden = true));
-        return segment;
-      }),
-    );
-
-    const legend = h(
-      'ul',
-      { class: 'legend' },
-      shown.map((s) =>
-        h(
-          'li',
-          {},
-          h('span', { class: `swatch seg-${s.key}`, 'aria-hidden': 'true' }),
-          h('span', {}, t(s.label)),
-          h('span', { class: 'legend-value' }, formatEuro(amounts[s.key])),
-        ),
-      ),
-    );
-
-    const line = (label, cents, extra = {}) =>
-      h(
-        'tr',
-        { class: extra.class },
-        h('th', { scope: 'row' }, label),
-        h('td', {}, cents === null ? extra.text : formatEuro(cents)),
-      );
-
-    const filamentLines = r.filaments.map((f) =>
-      line(
-        t('calculator.line.filament', { name: f.name, grams: formatNumber(f.grams, 1) }),
-        f.costCt,
-        { class: 'sub' },
-      ),
-    );
-    const extraLines = r.extras.map((e) =>
-      line(e.label || t('calculator.extraUnnamed'), e.costCt, { class: 'sub' }),
-    );
-
-    const table = h(
-      'table',
-      { class: 'breakdown' },
-      h('caption', { class: 'visually-hidden' }, t('calculator.breakdown')),
-      h(
-        'tbody',
-        {},
-        line(t('calculator.line.material'), r.materialCt),
-        filamentLines.length > 1 ? filamentLines : null,
-        line(t('calculator.line.electricity'), r.electricityCt),
-        line(t('calculator.line.machine'), r.machineCt),
-        line(t('calculator.line.failure'), r.failureCt),
-        line(t('calculator.line.labor', { time: formatDuration(r.laborMinutes) }), r.laborCt),
-        r.extrasCt > 0 ? line(t('calculator.line.extras'), r.extrasCt) : null,
-        extraLines,
-        line(t('calculator.line.cost'), r.costCt, { class: 'total' }),
-        r.packagingCt > 0 ? line(t('calculator.line.packaging'), r.packagingCt) : null,
-        r.marketplaceFeeCt > 0 ? line(t('calculator.line.fee'), r.marketplaceFeeCt) : null,
-        line(t('calculator.line.profit'), r.profitCt, { class: r.profitCt < 0 ? 'negative' : '' }),
-        r.minPriceApplied
-          ? line(t('calculator.line.minPrice'), null, { text: t('common.yes') })
-          : null,
-        line(t('calculator.line.net'), r.netCt, { class: 'total' }),
-        small
-          ? null
-          : line(t('calculator.line.vat', { rate: formatPercent(r.vatRate, 1) }), r.vatCt),
-        line(t('calculator.line.gross'), r.grossCt, { class: 'total grand' }),
-      ),
-    );
-
     replace(
       result,
-      h(
-        'p',
-        { class: 'calc-label' },
-        small ? t('calculator.priceSmallBusiness') : t('calculator.priceGross'),
-      ),
-      h('p', { class: 'calc-price' }, formatEuro(r.grossCt)),
-      h(
-        'p',
-        { class: 'calc-per-part' },
-        t('calculator.perPartPrice', {
-          price: formatEuro(r.grossPerPartCt),
-          quantity: formatNumber(r.plates ? Number(state.quantity) : 0, 0),
-        }),
-      ),
-      small ? h('p', { class: 'small muted' }, t('calculator.smallBusinessNote')) : null,
-      h(
-        'dl',
-        { class: 'facts' },
-        h(
-          'div',
-          {},
-          h('dt', {}, t('calculator.fact.plates')),
-          h('dd', {}, formatNumber(r.plates, 0)),
-        ),
-        h(
-          'div',
-          {},
-          h('dt', {}, t('calculator.fact.printTime')),
-          h('dd', {}, formatDuration(r.printMinutes)),
-        ),
-        h(
-          'div',
-          {},
-          h('dt', {}, t('calculator.fact.material')),
-          h('dd', {}, `${formatNumber(r.materialGrams, 1)} ${t('unit.grams')}`),
-        ),
-        h(
-          'div',
-          {},
-          h('dt', {}, t('calculator.fact.margin')),
-          h('dd', {}, formatPercent(r.profitMargin, 1)),
-        ),
-      ),
-      r.profitCt < 0 ? message(t('calculator.loss'), 'error') : null,
-      h('div', { class: 'bar-wrap' }, bar, tooltip),
-      legend,
-      table,
+      resultElements(r, {
+        smallBusiness: library.settings.smallBusiness,
+        quantity: parseNumber(state.quantity),
+      }),
     );
 
     replace(
@@ -830,10 +813,17 @@ export async function render(container, { user }) {
 
   replace(
     container,
-    h('div', { class: 'page-header' }, h('h2', {}, t('calculator.title'))),
-    h('div', { class: 'calc-layout' }, inputs, h('div', { class: 'calc-aside' }, result)),
+    h(
+      'div',
+      { class: 'page-header' },
+      h('h2', {}, job ? t('calculator.editTitle', { title: job.title }) : t('calculator.title')),
+      job ? h('a', { href: `#/jobs/${job.id}`, class: 'btn btn-small' }, t('jobs.back')) : null,
+    ),
+    job ? message(t('calculator.editHint'), 'info') : null,
+    h('div', { class: 'calc-layout' }, inputs, h('div', { class: 'calc-aside' }, result, saveBox)),
     mobileBar,
   );
   renderInputs();
   update();
+  renderSaveBox(false);
 }

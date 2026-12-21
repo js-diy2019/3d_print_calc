@@ -9,6 +9,9 @@ import {
   segmentAmounts,
   SEGMENTS,
   extraRow,
+  jobPayload,
+  stateFromJob,
+  libraryForJob,
 } from '../public/js/calculator-model.js';
 import { calculateJob } from '../shared/calc.js';
 import { formatDuration } from '../public/js/format.js';
@@ -256,5 +259,95 @@ describe('formatDuration', () => {
     expect(formatDuration(83.4)).toBe('1\u00a0h 23\u00a0min');
     expect(formatDuration(1563)).toBe('26\u00a0h 3\u00a0min');
     expect(formatDuration(60)).toBe('1\u00a0h 0\u00a0min');
+  });
+});
+
+describe('saved jobs', () => {
+  const job = {
+    printerId: 1,
+    quantity: 10,
+    partsPerPlate: 4,
+    printMinutesPerPlate: 150.5,
+    prepMinutesPerPlate: 5,
+    postMinutesPerPart: 0,
+    markup: 0.3,
+    marketplaceFee: 0.065,
+    packagingCtPerPart: 20,
+    discount: 0.1,
+    filaments: [
+      { filamentId: 10, gramsPerPlate: 40.25 },
+      { filamentId: 12, gramsPerPlate: 5 },
+    ],
+    extras: [{ label: 'Magnet', quantity: 2, unitPriceCt: 15, per: 'part' }],
+    sourceFileName: 'teil.gcode',
+    snapshot: {
+      takenAt: '2026-12-01T10:00:00.000Z',
+      printer: { ...PRINTER, id: 1, name: 'Alt', purchasePriceCt: 50000 },
+      filaments: [
+        { id: 10, name: 'PLA alt', spoolPriceCt: 1500, spoolWeightG: 1000, densityGCm3: 1.24 },
+        { id: 12, name: 'Old', spoolPriceCt: 1000, spoolWeightG: 1000, densityGCm3: 1.24 },
+      ],
+      settings: {
+        electricityCtPerKwh: 30,
+        laborCtPerHour: 2000,
+        vatRate: 0.19,
+        smallBusiness: false,
+        minPriceCt: 0,
+        materialWaste: 0.05,
+        rounding: 'none',
+      },
+    },
+  };
+
+  it('stateFromJob and jobPayload round-trip the job values', () => {
+    const lib = libraryForJob(library(), job);
+    const state = stateFromJob(job);
+    expect(state).toMatchObject({
+      printerId: '1',
+      printHours: '2',
+      printMins: '30,5',
+      postMinutesPerPart: '',
+      markup: '30',
+      marketplaceFee: '6,5',
+      packaging: '0,20',
+      discount: '10',
+    });
+    const { input, errors } = buildCalcInput(state, lib);
+    expect(errors).toEqual({});
+    const payload = jobPayload(state, input);
+    const values = { ...job };
+    delete values.snapshot;
+    expect(payload).toEqual(values);
+  });
+
+  it('libraryForJob uses the frozen prices for the job and current prices for the rest', () => {
+    const lib = libraryForJob(library(), job);
+    const printer = lib.printers.find((p) => p.id === 1);
+    expect(printer).toMatchObject({ name: PRINTER.name, purchasePriceCt: 50000 });
+    expect(lib.printers.find((p) => p.id === 2).purchasePriceCt).toBe(PRINTER.purchasePriceCt);
+    // archived filament 12 is usable again for this job, with its frozen price
+    expect(lib.filaments.find((f) => f.id === 12)).toMatchObject({
+      archived: false,
+      spoolPriceCt: 1000,
+    });
+    expect(lib.filaments.find((f) => f.id === 11).spoolPriceCt).toBe(FILAMENT.spoolPriceCt);
+    expect(lib.settings.electricityCtPerKwh).toBe(30);
+    expect(lib.settings.defaultPackagingCt).toBe(50);
+  });
+
+  it('adds a frozen printer or filament that is missing from the library', () => {
+    const lib = libraryForJob({ ...library(), printers: [], filaments: [] }, job);
+    expect(lib.printers).toEqual([
+      expect.objectContaining({ id: 1, name: 'Alt', archived: false }),
+    ]);
+    expect(lib.filaments.map((f) => f.id)).toEqual([10, 12]);
+  });
+
+  it('a new job without imported file has no source file name', () => {
+    const lib = library();
+    const state = filledState(lib);
+    expect(jobPayload(state, buildCalcInput(state, lib).input).sourceFileName).toBeNull();
+    state.importInfo = { fileName: 'x.3mf' };
+    expect(jobPayload(state, buildCalcInput(state, lib).input).sourceFileName).toBe('x.3mf');
   });
 });
