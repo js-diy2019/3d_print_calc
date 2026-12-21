@@ -65,3 +65,12 @@ export function centsToInput(cents) {
   if (cents === null || cents === undefined) return '';
   return (cents / 100).toFixed(2).replace('.', ',');
 }
+
+/** 83.05 → "1 h 23 min", 45 → "45 min", 1563 → "26 h 3 min" (rounded to whole minutes). */
+export function formatDuration(minutes) {
+  const total = Math.round(minutes);
+  const hours = Math.floor(total / 60);
+  const mins = total % 60;
+  if (hours === 0) return `${mins}\u00a0min`;
+  return `${formatNumber(hours, 0)}\u00a0h ${mins}\u00a0min`;
+}
