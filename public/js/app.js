@@ -4,7 +4,7 @@ import { t } from './i18n/index.js';
 import { api, setUnauthenticatedHandler } from './api.js';
 import * as login from './views/login.js';
 import * as invite from './views/invite.js';
-import * as home from './views/home.js';
+import * as calculator from './views/calculator.js';
 import * as printers from './views/printers.js';
 import * as filaments from './views/filaments.js';
 import * as settings from './views/settings.js';
@@ -20,7 +20,7 @@ let user = null;
 const ROUTES = [
   { pattern: /^\/login$/, view: login, public: true },
   { pattern: /^\/invite\/([A-Za-z0-9_-]+)$/, view: invite, public: true, params: ['token'] },
-  { pattern: /^\/$/, view: home, nav: 'calculator' },
+  { pattern: /^\/$/, view: calculator, nav: 'calculator' },
   { pattern: /^\/printers$/, view: printers, nav: 'printers' },
   { pattern: /^\/filaments$/, view: filaments, nav: 'filaments' },
   { pattern: /^\/settings$/, view: settings, nav: 'settings' },
