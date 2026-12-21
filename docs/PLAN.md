@@ -317,11 +317,11 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 - **Done when:** after login, printers and filaments can be created, edited and archived
 
 ### Phase 5 – Calculator + file import (approx. 60 min)
-- [ ] Calculator page with live calculation via `shared/calc.js`
-- [ ] Multiple filaments per job, extras rows
-- [ ] Breakdown as stacked bar (plain CSS/SVG, no chart library)
-- [ ] G-code parser (Prusa/Orca, Bambu, Cura) + `.gcode.3mf`
-- [ ] Parser tests with trimmed sample files in `test/fixtures/`
+- [x] Calculator page with live calculation via `shared/calc.js`
+- [x] Multiple filaments per job, extras rows
+- [x] Breakdown as stacked bar (plain CSS/SVG, no chart library)
+- [x] G-code parser (Prusa/Orca, Bambu, Cura) + `.gcode.3mf`
+- [x] Parser tests with trimmed sample files in `test/fixtures/`
 - **Done when:** drop a file → time and grams are filled in → price appears immediately
 
 ### Phase 6 – Jobs & quotes (approx. 45 min)

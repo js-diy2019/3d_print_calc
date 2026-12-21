@@ -137,9 +137,24 @@ hashes. Login and invite acceptance are limited to 10 attempts per 15 minutes pe
 server/        Express app (app.js builds it, index.js starts it), config, db + migrations
 shared/        calculation logic, imported by backend and frontend
 public/        frontend without build step: js/app.js (hash router), js/views/*, js/forms.js,
-               js/format.js (German numbers), all UI strings in js/i18n/de.js
-test/          Vitest tests
+               js/format.js (German numbers), all UI strings in js/i18n/de.js,
+               js/import/* (G-code and 3MF readers, run in the browser), vendor/ (fflate)
+scripts/       vendor.js copies browser libraries from node_modules to public/vendor
+test/          Vitest tests, sample slicer files in test/fixtures/
 ```
+
+## Slicer file import
+
+The calculator reads print time and filament usage from a slicer file dropped onto the page. The
+file is read in the browser and never uploaded. Supported:
+
+- G-code (`.gcode`) from PrusaSlicer, OrcaSlicer, Bambu Studio and Cura (Marlin and Griffin
+  flavor). Large files are read only at the start and end, where the slicers write the summary.
+- Sliced project files (`.3mf`, `.gcode.3mf`) from Bambu Studio and OrcaSlicer, with a choice
+  of plate when there are several.
+
+Binary G-code (`.bgcode`) is not supported; export plain G-code instead. Cura reports filament
+length or volume only, so grams are computed with the chosen filament's density.
 
 ## License
 
