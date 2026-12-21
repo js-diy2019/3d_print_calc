@@ -53,6 +53,37 @@ export default {
   'invite.submit': 'Konto anlegen',
   'invite.toLogin': 'Zur Anmeldung',
 
+  // Setup wizard (first login)
+  'setup.title': 'Einrichtung',
+  'setup.intro':
+    'Drei kurze Schritte, dann kannst du deinen ersten Druck berechnen. Alles lässt sich später ändern.',
+  'setup.progress': 'Fortschritt',
+  'setup.step.costs': 'Kosten',
+  'setup.step.printer': 'Drucker',
+  'setup.step.filament': 'Filament',
+  'setup.next': 'Weiter',
+  'setup.skip': 'Überspringen',
+  'setup.finish': 'Fertig',
+  'setup.costsIntro':
+    'Was kostet dich Strom und deine Arbeitszeit, und mit welchem Aufschlag verkaufst du?',
+  'setup.electricityHint': 'Steht auf deiner Stromrechnung, z. B. 35 ct/kWh.',
+  'setup.laborHint': 'Für Vorbereitung und Nacharbeit. 0 €, wenn du sie nicht berechnen willst.',
+  'setup.markupHint': 'Gewinnaufschlag auf die Selbstkosten, z. B. 30 %.',
+  'setup.printerIntro':
+    'Die Werte sind ein Vorschlag für einen Bambu Lab P1S. Passe sie an deinen Drucker an.',
+  'setup.filamentIntro':
+    'Ein Vorschlag für eine Rolle PLA zu 20 €/kg. Weitere Filamente legst du später unter „Filamente“ an.',
+  'setup.doneTitle': 'Alles bereit!',
+  'setup.doneIntro': 'So kommst du zu deinem ersten Angebot:',
+  'setup.doneStep1':
+    'Im Rechner eine Slicer-Datei (.gcode oder .3mf) hineinziehen oder Druckzeit und Gramm eintippen.',
+  'setup.doneStep2': 'Stückzahl prüfen – der Preis erscheint sofort.',
+  'setup.doneStep3':
+    '„Als Auftrag speichern“ und auf der Auftragsseite „Angebot“ öffnen und drucken.',
+  'setup.companyHint':
+    'Für Angebote mit deinem Namen und deiner Adresse: Firmendaten eintragen in den',
+  'setup.toCalculator': 'Zum Rechner',
+
   // Library lists (printers, filaments)
   'library.new': 'Neu anlegen',
   'library.archivedSection': 'Archiviert ({count})',
@@ -333,7 +364,6 @@ export default {
     'Tipp: Trage deinen Firmennamen und deine Adresse ein, dann stehen sie auf dem Angebot.',
   'quote.title': 'Angebot',
   'quote.date': 'Datum: {date}',
-  'quote.position': 'Pos.',
   'quote.description': 'Bezeichnung',
   'quote.quantity': 'Menge',
   'quote.unitPrice': 'Einzelpreis',
@@ -397,6 +427,10 @@ export default {
   'validation.email': 'Bitte eine gültige E-Mail-Adresse eingeben.',
   'validation.passwordLength': 'Mindestens 10 Zeichen.',
   'validation.invalid': 'Bitte prüfen.',
+  'validation.tooSmall': 'Der Wert ist zu klein oder zu kurz.',
+  'validation.tooBig': 'Der Wert ist zu groß oder zu lang.',
+  'validation.choose': 'Bitte einen Eintrag aus der Liste wählen.',
+  'validation.notFound': 'Nicht mehr vorhanden. Bitte neu auswählen.',
   'validation.summary': 'Bitte die markierten Felder prüfen.',
 
   // Server error codes
@@ -412,6 +446,10 @@ export default {
   'error.in_use': 'Wird in Aufträgen verwendet und kann nicht gelöscht werden. Bitte archivieren.',
   'error.origin_not_allowed': 'Anfrage abgelehnt. Bitte lade die Seite neu.',
   'error.json_required': 'Anfrage abgelehnt. Bitte lade die Seite neu.',
+  'error.invalid_json': 'Anfrage abgelehnt. Bitte lade die Seite neu.',
+  'error.bad_request': 'Anfrage abgelehnt. Bitte lade die Seite neu.',
+  'error.payload_too_large': 'Zu viele Daten auf einmal. Bitte kürze Notizen oder Listen.',
+  'error.internal_error': 'Fehler auf dem Server. Bitte versuche es gleich noch einmal.',
 
   'notFound.title': 'Seite nicht gefunden',
   'notFound.back': 'Zur Startseite',

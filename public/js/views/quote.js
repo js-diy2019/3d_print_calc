@@ -26,7 +26,7 @@ export async function render(container, { id }) {
     h(
       'tr',
       { class: cls },
-      h('th', { scope: 'row', colspan: 4 }, label),
+      h('th', { scope: 'row', colspan: 3 }, label),
       h('td', {}, formatEuro(cents)),
     );
 
@@ -54,69 +54,74 @@ export async function render(container, { id }) {
     h(
       'article',
       { class: 'quote' },
-      h(
-        'header',
-        { class: 'quote-header' },
-        h(
-          'div',
-          { class: 'quote-to' },
-          customer
-            ? [
-                h('p', { class: 'quote-sender small muted' }, settings.companyName ?? ''),
-                h('p', {}, h('strong', {}, customer.name)),
-                customer.address ? h('p', {}, lines(customer.address)) : null,
-                customer.email ? h('p', { class: 'small' }, customer.email) : null,
-              ]
-            : null,
-        ),
-        h(
-          'div',
-          { class: 'quote-from' },
-          settings.companyName ? h('p', {}, h('strong', {}, settings.companyName)) : null,
-          settings.companyAddress ? h('p', {}, lines(settings.companyAddress)) : null,
-        ),
-      ),
+      // no empty space at the top when there is neither a customer nor company details
+      !customer && !settings.companyName && !settings.companyAddress
+        ? null
+        : h(
+            'header',
+            { class: 'quote-header' },
+            h(
+              'div',
+              { class: 'quote-to' },
+              customer
+                ? [
+                    h('p', { class: 'quote-sender small muted' }, settings.companyName ?? ''),
+                    h('p', {}, h('strong', {}, customer.name)),
+                    customer.address ? h('p', {}, lines(customer.address)) : null,
+                    customer.email ? h('p', { class: 'small' }, customer.email) : null,
+                  ]
+                : null,
+            ),
+            h(
+              'div',
+              { class: 'quote-from' },
+              settings.companyName ? h('p', {}, h('strong', {}, settings.companyName)) : null,
+              settings.companyAddress ? h('p', {}, lines(settings.companyAddress)) : null,
+            ),
+          ),
       h('h2', { class: 'quote-title' }, t('quote.title')),
       h('p', { class: 'quote-meta' }, t('quote.date', { date: today })),
       h(
-        'table',
-        { class: 'quote-table' },
+        'div',
+        { class: 'table-scroll' },
         h(
-          'thead',
-          {},
+          'table',
+          { class: 'quote-table' },
           h(
-            'tr',
+            'thead',
             {},
-            h('th', { scope: 'col' }, t('quote.position')),
-            h('th', { scope: 'col' }, t('quote.description')),
-            h('th', { scope: 'col' }, t('quote.quantity')),
-            h('th', { scope: 'col' }, small ? t('quote.unitPrice') : t('quote.unitPriceNet')),
-            h('th', { scope: 'col' }, small ? t('quote.total') : t('quote.totalNet')),
+            h(
+              'tr',
+              {},
+              h('th', { scope: 'col' }, t('quote.description')),
+              h('th', { scope: 'col' }, t('quote.quantity')),
+              h('th', { scope: 'col' }, small ? t('quote.unitPrice') : t('quote.unitPriceNet')),
+              h('th', { scope: 'col' }, small ? t('quote.total') : t('quote.totalNet')),
+            ),
           ),
-        ),
-        h(
-          'tbody',
-          {},
           h(
-            'tr',
+            'tbody',
             {},
-            h('td', {}, '1'),
-            h('td', {}, job.title),
-            h('td', {}, `${formatNumber(job.quantity, 0)} ${t('unit.pieces')}`),
-            h('td', {}, formatUnitEuro(r.netPerPartCt)),
-            h('td', {}, formatEuro(r.netCt)),
+            h(
+              'tr',
+              {},
+              h('td', {}, job.title),
+              h('td', {}, `${formatNumber(job.quantity, 0)} ${t('unit.pieces')}`),
+              h('td', {}, formatUnitEuro(r.netPerPartCt)),
+              h('td', {}, formatEuro(r.netCt)),
+            ),
           ),
-        ),
-        h(
-          'tfoot',
-          {},
-          small
-            ? row(t('quote.grandTotal'), r.grossCt, 'grand')
-            : [
-                row(t('quote.sumNet'), r.netCt),
-                row(t('quote.vat', { rate: formatPercent(r.vatRate, 1) }), r.vatCt),
-                row(t('quote.grandTotal'), r.grossCt, 'grand'),
-              ],
+          h(
+            'tfoot',
+            {},
+            small
+              ? row(t('quote.grandTotal'), r.grossCt, 'grand')
+              : [
+                  row(t('quote.sumNet'), r.netCt),
+                  row(t('quote.vat', { rate: formatPercent(r.vatRate, 1) }), r.vatCt),
+                  row(t('quote.grandTotal'), r.grossCt, 'grand'),
+                ],
+          ),
         ),
       ),
       small ? h('p', { class: 'quote-note' }, t('calculator.smallBusinessNote')) : null,

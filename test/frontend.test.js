@@ -92,9 +92,21 @@ describe('i18n', () => {
       if (!file.endsWith('.js')) continue;
       const source = fs.readFileSync(path.join(serverRoot, file), 'utf8');
       for (const [, code] of source.matchAll(/HttpError\(\d+, '([a-z_]+)'/g)) codes.add(code);
+      // codes set by the error handler itself
+      for (const [, code] of source.matchAll(/code = '([a-z_]+)'/g)) codes.add(code);
     }
     const missing = [...codes].filter((code) => !(`error.${code}` in de));
     expect(codes.size).toBeGreaterThan(5);
     expect(missing).toEqual([]);
+    expect(codes).toContain('internal_error');
+  });
+
+  it('has a German text for every server field error code', async () => {
+    const { serverFieldError } = await import('../public/js/forms.js');
+    for (const code of ['too_small', 'too_big', 'invalid_type', 'invalid_format', 'not_found']) {
+      expect(de[serverFieldError(code)]).toBeTruthy();
+      expect(serverFieldError(code)).not.toBe('validation.invalid');
+    }
+    expect(serverFieldError('something_else')).toBe('validation.invalid');
   });
 });

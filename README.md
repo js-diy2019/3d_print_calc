@@ -103,12 +103,49 @@ Fallback without GHCR (build on the server):
 git pull && docker compose up -d --build
 ```
 
-The SQLite database lives in the named volume `data` (`/app/data` in the container). Backups
-follow in a later phase (see the plan).
+The SQLite database lives in the named volume `data` (`/app/data` in the container).
+
+## Backup
+
+`node server/cli.js backup` writes a consistent copy of the database (SQLite online backup, safe
+while the app is running) to `backups/YYYY-MM-DD.sqlite` next to the database file and keeps the
+newest 14 backups. Options: `--dir <folder>` and `--keep <count>`. A second backup on the same day
+replaces that day's file.
+
+Run it daily via cron on the VPS (as root, `crontab -e`):
+
+```
+30 3 * * * cd /docker/printcalc && docker compose exec -T app node server/cli.js backup >> /var/log/printcalc-backup.log 2>&1
+```
+
+The backups are inside the `data` volume, so they don't protect against losing the server. Copy
+them somewhere else from time to time, e.g.:
+
+```bash
+cd /docker/printcalc && docker compose cp app:/app/data/backups ./backups
+```
+
+**Restore** (replace the date with the backup you want):
+
+```bash
+cd /docker/printcalc && docker compose stop app
+```
+
+```bash
+docker compose run --rm --no-deps --entrypoint sh app -c 'cp /app/data/backups/2026-12-20.sqlite /app/data/app.sqlite && rm -f /app/data/app.sqlite-wal /app/data/app.sqlite-shm'
+```
+
+```bash
+docker compose up -d
+```
 
 ## Accounts
 
 There is no public sign-up: new accounts are created only through invite links.
+
+**First login:** a short setup wizard asks for the electricity price, hourly rate and markup,
+the first printer and the first filament (with suggested values), then explains the way to the
+first quote. It appears whenever an account has no printer yet.
 
 **First admin:** create it on the server with the CLI. It asks for the password twice (hidden
 input, at least 10 characters):

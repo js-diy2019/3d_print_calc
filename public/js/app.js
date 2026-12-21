@@ -13,6 +13,7 @@ import * as jobs from './views/jobs.js';
 import * as job from './views/job.js';
 import * as quote from './views/quote.js';
 import * as customers from './views/customers.js';
+import * as setup from './views/setup.js';
 
 const main = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -30,6 +31,7 @@ const ROUTES = [
   { pattern: /^\/jobs\/(\d+)\/edit$/, view: calculator, nav: 'jobs', params: ['id'] },
   { pattern: /^\/jobs\/(\d+)\/quote$/, view: quote, nav: 'jobs', params: ['id'] },
   { pattern: /^\/customers$/, view: customers, nav: 'customers' },
+  { pattern: /^\/setup$/, view: setup },
   { pattern: /^\/printers$/, view: printers, nav: 'printers' },
   { pattern: /^\/filaments$/, view: filaments, nav: 'filaments' },
   { pattern: /^\/settings$/, view: settings, nav: 'settings' },
