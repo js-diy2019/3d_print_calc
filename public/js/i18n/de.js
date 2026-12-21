@@ -273,6 +273,30 @@ export default {
   'calculator.slicer.unknown': 'G-Code',
   'calculator.slicer.3mf': '3MF-Projekt',
 
+  // Jobs
+  'jobs.status.draft': 'Entwurf',
+  'jobs.status.quote': 'Angebot',
+  'jobs.status.order': 'Auftrag',
+  'jobs.status.done': 'Erledigt',
+  'jobs.status.cancelled': 'Storniert',
+
+  // CSV export (column titles)
+  'csv.date': 'Datum',
+  'csv.title': 'Titel',
+  'csv.status': 'Status',
+  'csv.customer': 'Kunde',
+  'csv.quantity': 'Stückzahl',
+  'csv.plates': 'Platten',
+  'csv.printHours': 'Druckzeit (h)',
+  'csv.materialGrams': 'Material (g)',
+  'csv.cost': 'Selbstkosten (€)',
+  'csv.net': 'Netto (€)',
+  'csv.vat': 'USt (€)',
+  'csv.gross': 'Brutto (€)',
+  'csv.perPart': 'Brutto pro Teil (€)',
+  'csv.profit': 'Gewinn (€)',
+  'csv.notes': 'Notizen',
+
   // Units (shown next to inputs)
   'unit.euro': '€',
   'unit.ctPerKwh': 'ct/kWh',
