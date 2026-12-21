@@ -7,6 +7,9 @@ import { loadUser } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
 import { invitesRouter } from './routes/invites.js';
 import { adminRouter } from './routes/admin.js';
+import { printersRouter } from './routes/printers.js';
+import { filamentsRouter } from './routes/filaments.js';
+import { settingsRouter } from './routes/settings.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -44,6 +47,9 @@ export function createApp({ db, config, rateLimit = {} }) {
   api.use('/auth', authRouter({ rateLimiter: loginLimiter }));
   api.use('/invites', invitesRouter({ rateLimiter: inviteLimiter }));
   api.use('/admin', adminRouter());
+  api.use('/printers', printersRouter());
+  api.use('/filaments', filamentsRouter());
+  api.use('/settings', settingsRouter());
   api.use(apiNotFound);
   app.use('/api', api);
 

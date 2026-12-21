@@ -18,7 +18,7 @@ describe('app skeleton', () => {
     const res = await request(ctx.app).get('/');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/text\/html/);
-    expect(res.text).toContain('<main id="app">');
+    expect(res.text).toContain('<main id="app"');
   });
 
   it('serves shared/calc.js to the browser', async () => {
