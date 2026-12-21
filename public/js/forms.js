@@ -124,9 +124,18 @@ function buildInput(field, id, value) {
  * @param {string} options.submitLabel
  * @param {(values: object) => Promise<void>} options.onSubmit  may throw ApiError
  * @param {() => void} [options.onCancel]
+ * @param {string} [options.cancelLabel]  text of the cancel button (default "Abbrechen")
  * @param {(values: object) => [string, string] | null} [options.validate]  extra check → [field, messageKey]
  */
-export function createForm({ fields, values = {}, submitLabel, onSubmit, onCancel, validate }) {
+export function createForm({
+  fields,
+  values = {},
+  submitLabel,
+  onSubmit,
+  onCancel,
+  cancelLabel,
+  validate,
+}) {
   const status = h('div', { class: 'form-status', 'aria-live': 'polite' });
   const rows = new Map();
 
@@ -179,7 +188,11 @@ export function createForm({ fields, values = {}, submitLabel, onSubmit, onCance
       { class: 'form-actions' },
       submit,
       onCancel
-        ? h('button', { type: 'button', class: 'btn', onClick: onCancel }, t('action.cancel'))
+        ? h(
+            'button',
+            { type: 'button', class: 'btn', onClick: onCancel },
+            cancelLabel ?? t('action.cancel'),
+          )
         : null,
     ),
   );
@@ -235,8 +248,8 @@ export function createForm({ fields, values = {}, submitLabel, onSubmit, onCance
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       let marked = false;
-      for (const { field } of error.fields)
-        marked = setError(field, t('validation.invalid')) || marked;
+      for (const { field, code } of error.fields)
+        marked = setError(field, t(serverFieldError(code))) || marked;
       const key = `error.${error.code}`;
       showStatus(marked ? t('validation.summary') : t(has(key) ? key : 'error.generic'), 'error');
     } finally {
@@ -245,6 +258,20 @@ export function createForm({ fields, values = {}, submitLabel, onSubmit, onCance
   });
 
   return { element: form, showStatus, setError };
+}
+
+/** i18n key for a field error code from the server (zod issue codes and our own). */
+const SERVER_FIELD_ERRORS = {
+  too_small: 'validation.tooSmall',
+  too_big: 'validation.tooBig',
+  invalid_type: 'validation.required',
+  invalid_format: 'validation.email',
+  invalid_value: 'validation.choose',
+  not_found: 'validation.notFound',
+};
+
+export function serverFieldError(code) {
+  return SERVER_FIELD_ERRORS[code] ?? 'validation.invalid';
 }
 
 /** Text for an ApiError (or anything else) in German. */

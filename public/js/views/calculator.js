@@ -95,6 +95,12 @@ export async function render(container, { user, id, navigate }) {
   const activePrinters = library.printers.filter((p) => !p.archived);
   const activeFilaments = library.filaments.filter((f) => !f.archived);
 
+  // first login: no printer at all yet → setup wizard
+  if (library.printers.length === 0) {
+    navigate('/setup');
+    return;
+  }
+
   if (activePrinters.length === 0) {
     replace(
       container,
