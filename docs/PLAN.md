@@ -332,10 +332,10 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 - **Done when:** a saved quote does **not** change after a filament price change
 
 ### Phase 7 – Polish (approx. 30 min)
-- [ ] Setup wizard on first login
-- [ ] Check mobile layout, empty states ("No printer yet – add one now")
-- [ ] Clear error messages in German (via i18n)
-- [ ] CLI `backup`, backup instructions in README
+- [x] Setup wizard on first login
+- [x] Check mobile layout, empty states ("No printer yet – add one now")
+- [x] Clear error messages in German (via i18n)
+- [x] CLI `backup`, backup instructions in README
 - **Done when:** a newly invited user gets to their first quote without help
 
 ### Phase 8 – Deployment (approx. 15 min, together with the owner)
