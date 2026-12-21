@@ -185,6 +185,11 @@ a {
     margin: 0 0 0 0.75rem;
     padding: 0;
   }
+
+  /* keeps the navigation on one line; the name is the logout button's tooltip */
+  .nav-user .muted {
+    display: none;
+  }
 }
 
 /* Layout */
@@ -930,5 +935,300 @@ a:focus-visible {
 
   .calc-mobile-bar {
     display: none;
+  }
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.calc-save .form-grid {
+  grid-template-columns: 1fr;
+}
+
+.message-warn {
+  border-color: var(--warn);
+  background: #fdf3e1;
+}
+
+.message-warn .btn {
+  margin-top: 0.5rem;
+}
+
+.pre-line {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Jobs */
+
+.status-draft {
+  color: var(--muted);
+}
+.status-quote {
+  color: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+.status-order {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.status-done {
+  color: var(--success);
+  border-color: var(--success);
+}
+.status-cancelled {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+h2 .badge {
+  vertical-align: middle;
+  font-size: 0.8rem;
+}
+
+.filters {
+  display: grid;
+  gap: 0 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.filters-action {
+  display: flex;
+  align-items: flex-end;
+  margin-bottom: 0.5rem;
+}
+
+input[type='search'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-size: 1rem;
+}
+
+@media (min-width: 640px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr) 12rem auto;
+  }
+}
+
+.job-items {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.job-items li + li {
+  border-top: 1px solid var(--border);
+}
+
+.job-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.job-item:hover {
+  background: var(--bg);
+}
+
+.job-item-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.job-item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.job-item-side .badge {
+  margin-left: 0;
+}
+
+.job-item-price {
+  font-variant-numeric: tabular-nums;
+}
+
+.job-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.job-layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.job-layout .panel {
+  margin-bottom: 0;
+}
+
+.job-layout h4 {
+  margin: 0.5rem 0 0.25rem;
+}
+
+@media (min-width: 960px) {
+  .job-layout {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: start;
+  }
+}
+
+/* Quote: on screen a sheet of paper, printed without the app around it */
+
+.quote-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.quote {
+  max-width: 800px;
+  padding: 1.5rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.quote-header {
+  display: grid;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.quote-sender {
+  text-decoration: underline;
+}
+
+@media (min-width: 640px) {
+  .quote {
+    padding: 2.5rem;
+  }
+
+  .quote-header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .quote-from {
+    text-align: right;
+  }
+}
+
+.quote-title {
+  margin-bottom: 0.25rem;
+}
+
+.quote-meta {
+  margin-bottom: 1.5rem;
+}
+
+.quote-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-table th,
+.quote-table td {
+  padding: 0.5rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.quote-table thead th {
+  border-bottom: 2px solid var(--fg);
+  font-size: 0.85rem;
+}
+
+.quote-table td:nth-child(n + 3),
+.quote-table thead th:nth-child(n + 3),
+.quote-table tfoot td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.quote-table tfoot th {
+  font-weight: 400;
+  text-align: right;
+}
+
+.quote-table tfoot .grand th,
+.quote-table tfoot .grand td {
+  font-weight: 700;
+  border-bottom: 3px double var(--fg);
+}
+
+.quote-note {
+  margin-top: 1rem;
+}
+
+.quote-footer {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 20mm;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .app-header,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .quote {
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .quote-header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .quote-from {
+    text-align: right;
+  }
+
+  .quote-footer {
+    color: #000;
   }
 }

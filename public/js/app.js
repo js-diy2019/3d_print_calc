@@ -9,6 +9,10 @@ import * as printers from './views/printers.js';
 import * as filaments from './views/filaments.js';
 import * as settings from './views/settings.js';
 import * as admin from './views/admin.js';
+import * as jobs from './views/jobs.js';
+import * as job from './views/job.js';
+import * as quote from './views/quote.js';
+import * as customers from './views/customers.js';
 
 const main = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -21,6 +25,11 @@ const ROUTES = [
   { pattern: /^\/login$/, view: login, public: true },
   { pattern: /^\/invite\/([A-Za-z0-9_-]+)$/, view: invite, public: true, params: ['token'] },
   { pattern: /^\/$/, view: calculator, nav: 'calculator' },
+  { pattern: /^\/jobs$/, view: jobs, nav: 'jobs' },
+  { pattern: /^\/jobs\/(\d+)$/, view: job, nav: 'jobs', params: ['id'] },
+  { pattern: /^\/jobs\/(\d+)\/edit$/, view: calculator, nav: 'jobs', params: ['id'] },
+  { pattern: /^\/jobs\/(\d+)\/quote$/, view: quote, nav: 'jobs', params: ['id'] },
+  { pattern: /^\/customers$/, view: customers, nav: 'customers' },
   { pattern: /^\/printers$/, view: printers, nav: 'printers' },
   { pattern: /^\/filaments$/, view: filaments, nav: 'filaments' },
   { pattern: /^\/settings$/, view: settings, nav: 'settings' },
@@ -29,6 +38,8 @@ const ROUTES = [
 
 const NAV_ITEMS = [
   { id: 'calculator', href: '#/', label: 'nav.calculator' },
+  { id: 'jobs', href: '#/jobs', label: 'nav.jobs' },
+  { id: 'customers', href: '#/customers', label: 'nav.customers' },
   { id: 'printers', href: '#/printers', label: 'nav.printers' },
   { id: 'filaments', href: '#/filaments', label: 'nav.filaments' },
   { id: 'settings', href: '#/settings', label: 'nav.settings' },
@@ -69,7 +80,16 @@ function renderNav(active) {
         'li',
         { class: 'nav-user' },
         h('span', { class: 'muted' }, t('nav.loggedInAs', { name: user.displayName })),
-        h('button', { type: 'button', class: 'btn btn-small', onClick: logout }, t('nav.logout')),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn btn-small',
+            title: t('nav.loggedInAs', { name: user.displayName }),
+            onClick: logout,
+          },
+          t('nav.logout'),
+        ),
       ),
     ),
   );

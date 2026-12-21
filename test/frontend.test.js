@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   formatEuro,
+  formatUnitEuro,
   formatNumber,
   formatPercent,
   parseNumber,
@@ -20,6 +21,13 @@ describe('format.js', () => {
     expect(formatEuro(123456)).toBe(nbsp('1.234,56 €'));
     expect(formatEuro(5)).toBe(nbsp('0,05 €'));
     expect(formatEuro(1999.6)).toBe(nbsp('20,00 €'));
+  });
+
+  it('formats unit prices with up to 4 decimals', () => {
+    expect(formatUnitEuro(25)).toBe(nbsp('0,25 €'));
+    expect(formatUnitEuro(24.6)).toBe(nbsp('0,246 €'));
+    expect(formatUnitEuro(1000 / 3)).toBe(nbsp('3,3333 €'));
+    expect(formatUnitEuro(123456)).toBe(nbsp('1.234,56 €'));
   });
 
   it('formats numbers and percentages', () => {
