@@ -60,7 +60,7 @@ describe('format.js', () => {
 
 describe('i18n', () => {
   it('replaces placeholders', () => {
-    expect(t('home.welcome', { name: 'Anna' })).toBe('Hallo Anna!');
+    expect(t('nav.loggedInAs', { name: 'Anna' })).toBe('Angemeldet als Anna');
     expect(t('missing.key')).toBe('missing.key');
   });
 

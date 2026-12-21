@@ -1,0 +1,274 @@
+// Calculator state → input for shared/calc.js, and import results → state.
+// Pure functions (no DOM), tested in test/calculator.test.js.
+//
+// The state keeps the raw text of every input (German number format), so half-typed values
+// survive re-rendering. Units as typed: euros, percent, hours/minutes, grams.
+import { parseNumber, toInputNumber, centsToInput } from './format.js';
+import { metersToGrams } from './import/gcode-parser.js';
+
+export const DEFAULT_DENSITY = 1.24;
+
+let rowCounter = 0;
+const rowId = () => `r${Date.now().toString(36)}${(++rowCounter).toString(36)}`;
+
+/** A new filament row; `filamentId` '' means "not chosen". */
+export function filamentRow(filamentId = '', grams = '') {
+  return {
+    id: rowId(),
+    filamentId: String(filamentId),
+    grams,
+    meters: null,
+    volumeCm3: null,
+    slot: null,
+  };
+}
+
+export function extraRow() {
+  return { id: rowId(), label: '', quantity: '1', unitPrice: '', per: 'part' };
+}
+
+function activeOnly(items) {
+  return items.filter((item) => !item.archived);
+}
+
+/** Initial state from the user's library and settings. */
+export function defaultState({ printers, filaments, settings }) {
+  const activePrinters = activeOnly(printers);
+  const printer = activePrinters.find((p) => p.isDefault) ?? activePrinters[0];
+  const firstFilament = activeOnly(filaments)[0];
+  return {
+    printerId: printer ? String(printer.id) : '',
+    quantity: '1',
+    partsPerPlate: '1',
+    printHours: '',
+    printMins: '',
+    filaments: [filamentRow(firstFilament?.id ?? '')],
+    prepMinutesPerPlate: '',
+    postMinutesPerPart: '',
+    extras: [],
+    markup: toInputNumber(settings.defaultMarkup * 100),
+    marketplaceFee: toInputNumber(settings.defaultMarketplaceFee * 100),
+    packaging: centsToInput(settings.defaultPackagingCt),
+    discount: '0',
+    importInfo: null,
+  };
+}
+
+/** Make a stored state usable with the current library (deleted printers/filaments, new fields). */
+export function reconcileState(saved, library) {
+  const base = defaultState(library);
+  if (!saved || typeof saved !== 'object') return base;
+  const state = { ...base, ...saved };
+  const printerIds = new Set(activeOnly(library.printers).map((p) => String(p.id)));
+  if (!printerIds.has(state.printerId)) state.printerId = base.printerId;
+  const filamentIds = new Set(activeOnly(library.filaments).map((f) => String(f.id)));
+  state.filaments = (Array.isArray(state.filaments) ? state.filaments : base.filaments).map(
+    (row) => ({
+      ...filamentRow(),
+      ...row,
+      filamentId: filamentIds.has(String(row.filamentId)) ? String(row.filamentId) : '',
+    }),
+  );
+  state.extras = Array.isArray(state.extras)
+    ? state.extras.map((row) => ({ ...extraRow(), ...row }))
+    : [];
+  return state;
+}
+
+/**
+ * Grams per plate of a filament row. Rows imported from Cura carry metres or a volume
+ * instead; their grams follow the chosen filament's density.
+ */
+export function rowGrams(row, filament) {
+  const density = filament?.densityGCm3 ?? DEFAULT_DENSITY;
+  if (row.meters) return metersToGrams(row.meters, density);
+  if (row.volumeCm3) return row.volumeCm3 * density;
+  return parseNumber(row.grams);
+}
+
+/**
+ * Build the input for calculateJob().
+ * @returns {{ input: object|null, errors: Record<string, string>, missing: string|null }}
+ *   errors: field → i18n key for values that are typed but invalid
+ *   missing: i18n key for what is still needed before a price can be shown
+ */
+export function buildCalcInput(state, { printers, filaments, settings }) {
+  const errors = {};
+  const num = (field, text, { optional = true, integer = false, min = 0, below } = {}) => {
+    if (String(text ?? '').trim() === '') return optional ? 0 : null;
+    const value = parseNumber(text);
+    if (Number.isNaN(value)) errors[field] = 'validation.number';
+    else if (integer && !Number.isInteger(value)) errors[field] = 'validation.integer';
+    else if (value < min) errors[field] = 'calculator.error.min';
+    else if (below !== undefined && value >= below) errors[field] = 'calculator.error.below100';
+    else return value;
+    return null;
+  };
+
+  const printer = printers.find((p) => String(p.id) === state.printerId);
+  const quantity = num('quantity', state.quantity, { optional: false, integer: true, min: 1 });
+  const partsPerPlate = num('partsPerPlate', state.partsPerPlate, {
+    optional: false,
+    integer: true,
+    min: 1,
+  });
+  const hours = num('printHours', state.printHours);
+  const mins = num('printMins', state.printMins);
+  const printMinutesPerPlate = (hours ?? 0) * 60 + (mins ?? 0);
+
+  const filamentInputs = [];
+  for (const row of state.filaments) {
+    const filament = filaments.find((f) => String(f.id) === row.filamentId);
+    const hasAmount = row.meters || row.volumeCm3 || String(row.grams ?? '').trim() !== '';
+    if (!hasAmount) continue;
+    const grams = rowGrams(row, filament);
+    if (Number.isNaN(grams)) errors[`filament.${row.id}`] = 'validation.number';
+    else if (grams < 0) errors[`filament.${row.id}`] = 'calculator.error.min';
+    else if (!filament) errors[`filament.${row.id}`] = 'calculator.error.chooseFilament';
+    else {
+      filamentInputs.push({
+        id: filament.id,
+        name: filament.name,
+        gramsPerPlate: grams,
+        spoolPriceCt: filament.spoolPriceCt,
+        spoolWeightG: filament.spoolWeightG,
+      });
+    }
+  }
+
+  const extras = [];
+  for (const row of state.extras) {
+    if (String(row.unitPrice ?? '').trim() === '' && String(row.label ?? '').trim() === '')
+      continue;
+    const quantityValue = num(`extra.${row.id}.quantity`, row.quantity);
+    const price = num(`extra.${row.id}.unitPrice`, row.unitPrice);
+    if (quantityValue !== null && price !== null) {
+      extras.push({
+        label: row.label,
+        quantity: quantityValue,
+        unitPriceCt: Math.round(price * 100),
+        per: row.per === 'job' ? 'job' : 'part',
+      });
+    }
+  }
+
+  const markup = num('markup', state.markup);
+  const marketplaceFee = num('marketplaceFee', state.marketplaceFee, { below: 100 });
+  const packaging = num('packaging', state.packaging);
+  const discount = num('discount', state.discount, { below: 100 });
+  const prep = num('prepMinutesPerPlate', state.prepMinutesPerPlate);
+  const post = num('postMinutesPerPart', state.postMinutesPerPart);
+
+  let missing = null;
+  if (!printer) missing = 'calculator.missing.printer';
+  else if (quantity === null && !errors.quantity) missing = 'calculator.missing.quantity';
+  else if (partsPerPlate === null && !errors.partsPerPlate)
+    missing = 'calculator.missing.partsPerPlate';
+  else if (!(printMinutesPerPlate > 0) && !errors.printHours && !errors.printMins) {
+    missing = 'calculator.missing.printTime';
+  }
+
+  if (missing || Object.keys(errors).length > 0) return { input: null, errors, missing };
+
+  return {
+    errors,
+    missing: null,
+    input: {
+      quantity,
+      partsPerPlate,
+      printMinutesPerPlate,
+      prepMinutesPerPlate: prep,
+      postMinutesPerPart: post,
+      markup: markup / 100,
+      marketplaceFee: marketplaceFee / 100,
+      packagingCtPerPart: Math.round(packaging * 100),
+      discount: discount / 100,
+      printer: {
+        purchasePriceCt: printer.purchasePriceCt,
+        upgradesCt: printer.upgradesCt,
+        lifetimeHours: printer.lifetimeHours,
+        avgPowerW: printer.avgPowerW,
+        maintenanceCtPerHour: printer.maintenanceCtPerHour,
+        failureRate: printer.failureRate,
+      },
+      filaments: filamentInputs,
+      extras,
+      settings: {
+        electricityCtPerKwh: settings.electricityCtPerKwh,
+        laborCtPerHour: settings.laborCtPerHour,
+        vatRate: settings.vatRate,
+        smallBusiness: settings.smallBusiness,
+        minPriceCt: settings.minPriceCt,
+        materialWaste: settings.materialWaste,
+        rounding: settings.rounding,
+      },
+    },
+  };
+}
+
+/**
+ * Best library filament for an imported slot: same material type, else the filament
+ * chosen before (`currentId`), else the first active one.
+ */
+export function suggestFilament(slot, filaments, currentId = '') {
+  const active = activeOnly(filaments);
+  const type = slot.type?.toUpperCase();
+  const byType = type ? active.find((f) => f.material.toUpperCase() === type) : null;
+  const current = active.find((f) => String(f.id) === String(currentId));
+  return byType ?? current ?? active[0] ?? null;
+}
+
+/** Fill time, filaments and parts per plate from an imported plate. */
+export function applyImport(state, plate, { filaments }, info) {
+  const next = { ...state, importInfo: info };
+  if (plate.printMinutes) {
+    const total = Math.round(plate.printMinutes);
+    next.printHours = String(Math.floor(total / 60));
+    next.printMins = String(total % 60);
+  }
+  if (plate.filaments.length > 0) {
+    next.filaments = plate.filaments.map((slot, index) => {
+      const currentId = state.filaments[index]?.filamentId;
+      const row = filamentRow(suggestFilament(slot, filaments, currentId)?.id ?? '');
+      row.slot = slot.slot;
+      if (slot.grams) row.grams = toInputNumber(slot.grams, 2);
+      else if (slot.meters) row.meters = slot.meters;
+      else if (slot.volumeCm3) row.volumeCm3 = slot.volumeCm3;
+      return row;
+    });
+  }
+  if (plate.objects > 0) {
+    next.partsPerPlate = String(plate.objects);
+    if ((parseNumber(state.quantity) || 1) < plate.objects) next.quantity = String(plate.objects);
+  }
+  return next;
+}
+
+/**
+ * Segments of the stacked bar, in a fixed order (colors follow the category, never its rank).
+ * At most 8 categories: electricity is shown with the machine, packaging with the extras.
+ */
+export const SEGMENTS = [
+  { key: 'material', label: 'calculator.segment.material' },
+  { key: 'machine', label: 'calculator.segment.machine' },
+  { key: 'failure', label: 'calculator.segment.failure' },
+  { key: 'labor', label: 'calculator.segment.labor' },
+  { key: 'extras', label: 'calculator.segment.extras' },
+  { key: 'fee', label: 'calculator.segment.fee' },
+  { key: 'profit', label: 'calculator.segment.profit' },
+  { key: 'vat', label: 'calculator.segment.vat' },
+];
+
+/** Amounts per segment in cents; the sum equals the gross price when the profit is not negative. */
+export function segmentAmounts(result) {
+  return {
+    material: result.materialCt,
+    machine: result.machineCt + result.electricityCt,
+    failure: result.failureCt,
+    labor: result.laborCt,
+    extras: result.extrasCt + result.packagingCt,
+    fee: result.marketplaceFeeCt,
+    profit: Math.max(0, result.profitCt),
+    vat: result.vatCt,
+  };
+}
