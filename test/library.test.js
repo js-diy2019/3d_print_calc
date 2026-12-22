@@ -142,6 +142,21 @@ describe('filaments', () => {
     expect(res.body.filament).toMatchObject({ brand: null, color: null, densityGCm3: null });
   });
 
+  it('stores the color value in upper case and rejects anything else', async () => {
+    const lower = await anna.post('/api/filaments', { ...FILAMENT, colorHex: '#c12e1f' });
+    expect(lower.body.filament.colorHex).toBe('#C12E1F');
+    const none = await anna.post('/api/filaments', { ...FILAMENT, colorHex: undefined });
+    expect(none.body.filament.colorHex).toBeNull();
+    const { id } = lower.body.filament;
+    const cleared = await anna.put(`/api/filaments/${id}`, { ...FILAMENT, colorHex: null });
+    expect(cleared.body.filament.colorHex).toBeNull();
+    for (const colorHex of ['red', '#FFF', 'C12E1F', '#C12E1F00']) {
+      const res = await anna.post('/api/filaments', { ...FILAMENT, colorHex });
+      expect(res.status, colorHex).toBe(400);
+      expect(res.body.fields[0].field).toBe('colorHex');
+    }
+  });
+
   it('a filament used in a job cannot be deleted', async () => {
     const { id } = (await anna.post('/api/filaments', FILAMENT)).body.filament;
     const userId = (await anna.get('/api/auth/me')).body.user.id;

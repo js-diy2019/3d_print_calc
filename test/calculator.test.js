@@ -207,6 +207,28 @@ describe('applyImport', () => {
 });
 
 describe('suggestFilament', () => {
+  const colored = [
+    { id: 1, material: 'PLA', colorHex: null },
+    { id: 2, material: 'PLA', colorHex: '#000000' },
+    { id: 3, material: 'PLA', colorHex: '#C12E1F' },
+    { id: 4, material: 'PETG', colorHex: '#FF0000' },
+    { id: 5, material: 'PLA', colorHex: '#FF0000', archived: true },
+    { id: 6, material: 'other', colorHex: '#FF0000' },
+  ];
+
+  it('prefers the most similar color within the same material', () => {
+    expect(suggestFilament({ type: 'PLA', color: '#FF0000' }, colored).id).toBe(3);
+    expect(suggestFilament({ type: 'PLA', color: '#101010FF' }, colored).id).toBe(2);
+    expect(suggestFilament({ type: 'PETG', color: '#000000' }, colored).id).toBe(4);
+    // without a usable color: the first one of the material
+    expect(suggestFilament({ type: 'PLA', color: null }, colored).id).toBe(1);
+  });
+
+  it('maps slicer materials; an unknown one keeps the filament chosen before', () => {
+    expect(suggestFilament({ type: 'PLA-CF', color: '#000000' }, colored).id).toBe(2);
+    expect(suggestFilament({ type: 'PVA', color: '#FF0000' }, colored, '4').id).toBe(4);
+  });
+
   it('prefers the same material and ignores archived filaments', () => {
     const { filaments } = library();
     expect(suggestFilament({ type: 'petg' }, filaments).id).toBe(11);

@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "vendor": "node scripts/vendor.js"
+    "vendor": "node scripts/vendor.js",
+    "catalog": "node scripts/catalog.js"
   },
   "dependencies": {
     "argon2": "^0.45.3",

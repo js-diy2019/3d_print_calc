@@ -17,6 +17,7 @@ import { createForm, errorText } from '../forms.js';
  * @param {object} config.defaults    initial values for a new item
  * @param {(item) => (string|Node)[]} config.details  lines shown on the card
  * @param {(item) => string[]} [config.badges]
+ * @param {(form) => Node} [config.newFormHeader]  shown above the form for a new item
  * @param {boolean} [config.archivable=true]  false: no archive button (customers)
  * @param {(item) => string} [config.confirmDelete]  confirmation text for deleting
  */
@@ -162,6 +163,7 @@ export async function renderLibrary(container, config) {
         'section',
         { class: 'panel' },
         h('h3', {}, item ? t('library.editTitle', { name: item.name }) : config.newTitle),
+        item ? null : config.newFormHeader?.(form),
         form.element,
       ),
     );

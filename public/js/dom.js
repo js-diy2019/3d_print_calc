@@ -33,6 +33,17 @@ export function replace(el, ...children) {
   return el;
 }
 
+/** A small square in the color `hex` ("#RRGGBB"); null or undefined → a crossed-out square. */
+export function colorSwatch(hex) {
+  const el = h('span', {
+    class: `color-swatch${hex ? '' : ' color-swatch-none'}`,
+    'aria-hidden': 'true',
+  });
+  // set as a property: the Content Security Policy blocks style attributes
+  if (hex) el.style.backgroundColor = hex;
+  return el;
+}
+
 /** A status message box; `type` is "error", "success" or "info". */
 export function message(text, type = 'info') {
   return h(
