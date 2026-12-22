@@ -204,7 +204,33 @@ describe('3MF', () => {
     expect(new TextDecoder().decode(entry)).toBe('<plate></plate>');
   });
 
-  it('a project saved without slicing → not_sliced', async () => {
+  it('reads plates, objects and filaments from a project without slicing results', async () => {
+    const { plates } = await importFixture('bambu-project.3mf');
+    const empty = { grams: null, meters: null, volumeCm3: null };
+    const black = { slot: 1, type: 'PLA', color: '#161616', ...empty };
+    const white = { slot: 2, type: 'PETG', color: '#FFFFFF', ...empty };
+    const base = { sliced: false, printMinutes: null, weightG: null };
+    // the support blocker's slot and the empty plate are left out
+    expect(plates).toEqual([
+      { index: 1, ...base, objects: 2, filaments: [black, white] },
+      { index: 2, ...base, objects: 1, filaments: [white] },
+    ]);
+    expect(combinePlates(plates)).toMatchObject({ sliced: false, objects: 3 });
+  });
+
+  it('reads a project with missing or broken project settings', async () => {
+    const model =
+      '<plate><model_instance><metadata key="object_id" value="1"/></model_instance></plate>';
+    for (const settings of [{}, { 'Metadata/project_settings.config': strToU8('{broken') }]) {
+      const zip = zipSync({ 'Metadata/model_settings.config': strToU8(model), ...settings });
+      const { plates } = await importFile(new File([zip], 'project.3mf'));
+      expect(plates).toMatchObject([
+        { index: 1, sliced: false, objects: 1, filaments: [{ slot: 1, type: null, color: null }] },
+      ]);
+    }
+  });
+
+  it('a 3MF without slicing results and plates → not_sliced', async () => {
     expect(await importError(fixtureFile('unsliced.3mf'))).toBe('not_sliced');
   });
 

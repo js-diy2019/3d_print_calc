@@ -182,6 +182,18 @@ describe('applyImport', () => {
     expect(next.filaments).toBe(state.filaments);
   });
 
+  it('clears the old time and grams for a project without slicing results', () => {
+    const lib = library();
+    const slot = { slot: 1, type: 'PETG', grams: null, meters: null, volumeCm3: null };
+    const plate = { sliced: false, printMinutes: null, objects: 2, filaments: [slot] };
+    const next = applyImport(filledState(lib), plate, lib, {});
+    expect(next.printHours).toBe('');
+    expect(next.printMins).toBe('');
+    expect(next.filaments).toMatchObject([{ slot: 1, filamentId: '11', grams: '' }]);
+    expect(next.partsPerPlate).toBe('2');
+    expect(buildCalcInput(next, lib).missing).toBe('calculator.missing.printTime');
+  });
+
   it('works with combined plates', () => {
     const combined = combinePlates([
       { index: 1, printMinutes: 60, objects: 2, filaments: [{ slot: 1, grams: 10, meters: 3 }] },

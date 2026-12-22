@@ -459,14 +459,19 @@ export async function render(container, { user, id, navigate }) {
         h(
           'option',
           { value: String(index) },
-          t('calculator.import.plateOption', {
-            index: plate.index,
-            time: plate.printMinutes ? formatDuration(plate.printMinutes) : '–',
-            grams: formatNumber(
-              plate.filaments.reduce((sum, f) => sum + (f.grams ?? 0), 0),
-              1,
-            ),
-          }),
+          plate.sliced === false
+            ? t('calculator.import.plateOptionUnsliced', {
+                index: plate.index,
+                count: plate.objects,
+              })
+            : t('calculator.import.plateOption', {
+                index: plate.index,
+                time: plate.printMinutes ? formatDuration(plate.printMinutes) : '–',
+                grams: formatNumber(
+                  plate.filaments.reduce((sum, f) => sum + (f.grams ?? 0), 0),
+                  1,
+                ),
+              }),
         ),
       ),
       h('option', { value: 'all' }, t('calculator.import.allPlates', { count: plates.length })),
@@ -506,6 +511,7 @@ export async function render(container, { user, id, navigate }) {
       fileName: result.fileName,
       slicer: result.slicer,
       plate: result.plates.length > 1 ? plate.index : null,
+      sliced: plate.sliced !== false,
       printMinutes: plate.printMinutes,
       filaments: plate.filaments.length,
       objects: plate.objects,
@@ -519,6 +525,7 @@ export async function render(container, { user, id, navigate }) {
   function importSummary() {
     const info = state.importInfo;
     if (!info) return null;
+    const unsliced = info.sliced === false;
     const parts = [
       info.printMinutes ? formatDuration(info.printMinutes) : null,
       t('calculator.import.filamentCount', { count: info.filaments }),
@@ -526,7 +533,7 @@ export async function render(container, { user, id, navigate }) {
     ].filter(Boolean);
     return h(
       'div',
-      { class: 'message message-success import-summary' },
+      { class: `message message-${unsliced ? 'warn' : 'success'} import-summary` },
       h(
         'p',
         {},
@@ -538,7 +545,12 @@ export async function render(container, { user, id, navigate }) {
             : '',
       ),
       h('p', { class: 'small' }, `${t(`calculator.slicer.${info.slicer}`)} · ${parts.join(' · ')}`),
-      h('p', { class: 'small muted' }, t('calculator.import.check')),
+      unsliced
+        ? [
+            h('p', {}, t('calculator.import.unsliced')),
+            h('p', { class: 'small' }, t('calculator.import.unslicedHelp')),
+          ]
+        : h('p', { class: 'small muted' }, t('calculator.import.check')),
     );
   }
 

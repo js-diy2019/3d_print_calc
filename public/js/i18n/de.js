@@ -287,16 +287,21 @@ export default {
   'calculator.line.gross': 'Brutto',
   'calculator.import.title': 'Slicer-Datei hierher ziehen oder auswählen',
   'calculator.import.hint':
-    'G-Code (.gcode) oder Projekt (.3mf) aus PrusaSlicer, OrcaSlicer, Bambu Studio oder Cura. Die Datei bleibt auf deinem Gerät.',
+    'G-Code (.gcode) aus PrusaSlicer, OrcaSlicer, Bambu Studio oder Cura, oder die exportierte Slicing-Datei (.gcode.3mf) aus Bambu Studio oder OrcaSlicer. Die Datei bleibt auf deinem Gerät.',
   'calculator.import.reading': '{name} wird gelesen …',
   'calculator.import.applied': '{name} übernommen',
   'calculator.import.plate': 'Platte {index}',
   'calculator.import.allPlatesShort': 'alle Platten',
   'calculator.import.check': 'Bitte Werte und Filamentzuordnung prüfen.',
+  'calculator.import.unsliced':
+    'In dieser Projektdatei stehen keine Druckzeit und kein Filamentverbrauch. Bitte trage beides unten von Hand ein.',
+  'calculator.import.unslicedHelp':
+    'Automatisch geht es so: in Bambu Studio die Platte slicen, dann über „Datei“ → „Exportieren“ die geslicete Datei der Druckplatte exportieren und die .gcode.3mf hier ablegen. „Projekt speichern“ genügt nicht, auch nicht nach dem Slicen.',
   'calculator.import.filamentCount': '{count} Filament(e)',
   'calculator.import.objectCount': '{count} Objekt(e)',
   'calculator.import.choosePlate': '{name} enthält {count} Platten. Welche soll berechnet werden?',
   'calculator.import.plateOption': 'Platte {index} – {time}, {grams} g',
+  'calculator.import.plateOptionUnsliced': 'Platte {index} – {count} Objekt(e), nicht gesliced',
   'calculator.import.allPlates': 'Alle {count} Platten zusammen',
   'calculator.import.usePlate': 'Übernehmen',
   'calculator.import.error.bgcode':
@@ -307,7 +312,7 @@ export default {
     'In der Datei stehen keine Angaben zu Druckzeit oder Filament.',
   'calculator.import.error.not_a_zip': 'Die 3MF-Datei ist beschädigt oder keine 3MF-Datei.',
   'calculator.import.error.not_sliced':
-    'Die 3MF-Datei ist nicht gesliced. Bitte im Slicer slicen und als Projekt (.3mf) speichern oder als G-Code exportieren.',
+    'In der 3MF-Datei stehen keine Slicing-Daten. Bitte im Slicer slicen und die geslicete Datei (.gcode.3mf) oder den G-Code (.gcode) exportieren.',
   'calculator.import.error.generic': 'Die Datei konnte nicht gelesen werden.',
   'calculator.slicer.prusa': 'PrusaSlicer/OrcaSlicer',
   'calculator.slicer.bambu': 'Bambu Studio/OrcaSlicer',

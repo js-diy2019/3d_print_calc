@@ -1,6 +1,6 @@
 # Project plan: 3D print cost calculator
 
-Last updated: 2026-12-20
+Last updated: 2026-12-22
 
 ## 1. Goal
 
@@ -213,7 +213,7 @@ Read metadata only. For large files read only the start and end (`file.slice`), 
 | PrusaSlicer / OrcaSlicer `.gcode` | comments at the end: `; estimated printing time (normal mode) = 1h 23m 4s`, `; filament used [g] = 12.34, 5.67` (several values = several extruders) |
 | Bambu Studio `.gcode` | header block `; HEADER_BLOCK_START` … `; total estimated time: …`, `; total filament weight [g] : …` |
 | Cura `.gcode` | `;TIME:4983` (seconds), `;Filament used: 1.234m` → convert to grams using 1.75 mm diameter and the filament's density |
-| Bambu / Orca `.gcode.3mf` | ZIP file: `Metadata/slice_info.config` (XML) with `prediction` (seconds) and `weight` per plate and filament |
+| Bambu / Orca `.gcode.3mf` (exported sliced file; a saved project has no such values, see phase 10) | ZIP file: `Metadata/slice_info.config` (XML) with `prediction` (seconds) and `weight` per plate and filament |
 | Prusa `.bgcode` | binary format – **not in phase 5**, only show a hint "Please export as .gcode" |
 
 For ZIP: library `fflate` (small, no dependencies), served locally from `public/vendor/`, not from a CDN.
@@ -351,9 +351,33 @@ Each phase = one pull request. Times are rough estimates for Claude Code.
 - [ ] **Still invite only:** Google sign-in works only if the Google email matches an existing account or an open invite. Otherwise show "No access – please request an invite"
 - [ ] Link an existing account to Google in settings
 
+### Phase 10 – Bambu Studio project import (issue #4)
+Bambu Studio writes print time and filament usage only into the exported sliced file
+(`.gcode.3mf`), not into a project saved with "Save project", even after slicing.
+- [x] Project without slicing results: take over plates, number of objects and filament materials; ask for time and grams
+- [x] Explain in the UI how to export the sliced file; correct the misleading error message
+- [x] Parser tests with a fixture modelled on a real project file
+- **Done when:** a saved Bambu Studio project can be imported and the user knows what is missing and how to get it
+
+### Phase 11 – Filament catalog (issue #14)
+- [ ] Local copy of [SpoolmanDB](https://github.com/Donkie/SpoolmanDB) (MIT, licence included), trimmed, updated with an npm script
+- [ ] Search by brand, material and color in the filament form and the setup wizard; fills name, brand, material, color, spool weight and density (the catalog has no prices)
+- [ ] Map catalog materials to the app's materials (PLA+ → PLA, PA6-CF → PA, unknown → other)
+- [ ] New column for the color value: color swatch in the list, better filament suggestion on import
+- **Done when:** a filament of a well-known brand is added by choosing it and typing the price
+
+### Phase 12 – Spool inventory (issue #3)
+Stock is tracked **per spool** (decided by the owner on 2026-12-22): a filament has several spools.
+- [ ] Tables for spools and their movements (added, consumed by a job, corrected), with `user_id`; the remaining weight is the sum of the movements
+- [ ] Add spools, correct the remaining weight, mark a spool as empty; history per spool
+- [ ] Job status "done" deducts the consumption incl. material waste. The user picks the spools; suggestion: the opened spool first, the rest from the next one. Undoing "done" reverses the movements
+- [ ] Jobs that were done before this phase are not deducted
+- [ ] Remaining weight in the filament list, warning below a configurable limit, hint in the calculator when the stock is too low
+- [ ] Isolation tests for spools and movements (user B → 404)
+- **Done when:** marking a job as done reduces the remaining weight of the chosen spools
+
 ## 12. Ideas for later (do not build now)
 
-- Inventory: remaining spool weight, deducted when a job is marked done, warning when low
 - Break-even for products (fixed costs per month, units per month)
 - Read Prusa `.bgcode`
 - Open registration (admin setting)
