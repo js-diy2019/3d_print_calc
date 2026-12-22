@@ -7,6 +7,7 @@ import * as invite from './views/invite.js';
 import * as calculator from './views/calculator.js';
 import * as printers from './views/printers.js';
 import * as filaments from './views/filaments.js';
+import * as spools from './views/spools.js';
 import * as settings from './views/settings.js';
 import * as admin from './views/admin.js';
 import * as jobs from './views/jobs.js';
@@ -34,6 +35,7 @@ const ROUTES = [
   { pattern: /^\/setup$/, view: setup },
   { pattern: /^\/printers$/, view: printers, nav: 'printers' },
   { pattern: /^\/filaments$/, view: filaments, nav: 'filaments' },
+  { pattern: /^\/filaments\/(\d+)\/spools$/, view: spools, nav: 'filaments', params: ['id'] },
   { pattern: /^\/settings$/, view: settings, nav: 'settings' },
   { pattern: /^\/admin$/, view: admin, nav: 'admin', admin: true },
 ];

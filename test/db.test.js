@@ -15,6 +15,8 @@ const TABLES = [
   'printers',
   'sessions',
   'settings',
+  'spool_movements',
+  'spools',
   'users',
 ];
 
@@ -88,6 +90,24 @@ describe('database', () => {
     expect(() => insertJob.run(b, printerA)).toThrow(/FOREIGN KEY/);
   });
 
+  it("a spool cannot belong to another user's filament, nor a movement to another user's spool", () => {
+    freshDb();
+    const a = addUser('a@example.com');
+    const b = addUser('b@example.com');
+    const filamentA = db
+      .prepare("INSERT INTO filaments (user_id, name, spool_price_ct) VALUES (?, 'PLA', 2000)")
+      .run(a).lastInsertRowid;
+    const insertSpool = db.prepare(
+      'INSERT INTO spools (user_id, filament_id, number) VALUES (?, ?, 1)',
+    );
+    expect(() => insertSpool.run(b, filamentA)).toThrow(/FOREIGN KEY/);
+    const spoolA = insertSpool.run(a, filamentA).lastInsertRowid;
+    const insertMovement = db.prepare(
+      "INSERT INTO spool_movements (user_id, spool_id, kind, grams) VALUES (?, ?, 'added', 1)",
+    );
+    expect(() => insertMovement.run(b, spoolA)).toThrow(/FOREIGN KEY/);
+  });
+
   it('stores the electricity price with fractional cents', () => {
     freshDb();
     const a = addUser('a@example.com');
@@ -133,10 +153,24 @@ describe('database', () => {
       'INSERT INTO job_filaments (job_id, filament_id, grams_per_plate) VALUES (?, ?, 12.5)',
     ).run(job, filament);
     db.prepare('INSERT INTO settings (user_id) VALUES (?)').run(a);
+    const spool = db
+      .prepare('INSERT INTO spools (user_id, filament_id, number) VALUES (?, ?, 1)')
+      .run(a, filament).lastInsertRowid;
+    db.prepare(
+      "INSERT INTO spool_movements (user_id, spool_id, job_id, kind, grams) VALUES (?, ?, ?, 'consumed', -5)",
+    ).run(a, spool, job);
 
     db.prepare('DELETE FROM users WHERE id = ?').run(a);
 
-    for (const table of ['settings', 'printers', 'filaments', 'jobs', 'job_filaments']) {
+    for (const table of [
+      'settings',
+      'printers',
+      'filaments',
+      'jobs',
+      'job_filaments',
+      'spools',
+      'spool_movements',
+    ]) {
       expect(db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get(), table).toBe(0);
     }
   });

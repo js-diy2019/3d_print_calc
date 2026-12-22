@@ -33,6 +33,16 @@ const fields = () => [
     unit: t('unit.percent'),
     hint: t('settings.materialWasteHint'),
   },
+  { section: t('settings.stock') },
+  {
+    name: 'lowStockG',
+    label: t('settings.lowStock'),
+    kind: 'integer',
+    required: true,
+    max: 1_000_000,
+    unit: t('unit.grams'),
+    hint: t('settings.lowStockHint'),
+  },
   { section: t('settings.pricing') },
   {
     name: 'defaultMarkup',

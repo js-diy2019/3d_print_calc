@@ -9,6 +9,7 @@ import { invitesRouter } from './routes/invites.js';
 import { adminRouter } from './routes/admin.js';
 import { printersRouter } from './routes/printers.js';
 import { filamentsRouter } from './routes/filaments.js';
+import { spoolsRouter } from './routes/spools.js';
 import { settingsRouter } from './routes/settings.js';
 import { customersRouter } from './routes/customers.js';
 import { jobsRouter } from './routes/jobs.js';
@@ -52,6 +53,7 @@ export function createApp({ db, config, rateLimit = {} }) {
   api.use('/admin', adminRouter());
   api.use('/printers', printersRouter());
   api.use('/filaments', filamentsRouter());
+  api.use('/spools', spoolsRouter());
   api.use('/settings', settingsRouter());
   api.use('/customers', customersRouter());
   api.use('/jobs', jobsRouter());

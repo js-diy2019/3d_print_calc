@@ -19,6 +19,7 @@ import {
   stateFromJob,
   libraryForJob,
   JOB_STATUSES,
+  stockShortages,
 } from '../calculator-model.js';
 import { importFile, combinePlates } from '../import/index.js';
 
@@ -227,6 +228,7 @@ export async function render(container, { user, id, navigate }) {
 
   // Filament rows
   const filamentList = h('div', { class: 'rows' });
+  const stockHint = h('div', { 'aria-live': 'polite' });
 
   function renderFilaments() {
     replace(
@@ -618,6 +620,7 @@ export async function render(container, { user, id, navigate }) {
       section(
         t('calculator.section.filament'),
         filamentList,
+        stockHint,
         h(
           'button',
           {
@@ -723,17 +726,33 @@ export async function render(container, { user, id, navigate }) {
       if (el) el.textContent = t(messageKey);
     }
     currentInput = null;
+    let shortages = [];
     if (!input) {
       showPlaceholder(missing ? t(missing) : t('calculator.fixErrors'));
     } else {
       try {
-        showResult(calculateJob(input));
+        const calculated = calculateJob(input);
+        showResult(calculated);
         currentInput = input;
+        shortages = stockShortages(calculated, library, job);
       } catch (error) {
         if (!(error instanceof CalcError)) throw error;
         showPlaceholder(t('calculator.fixErrors'));
       }
     }
+    replace(
+      stockHint,
+      shortages.map((s) =>
+        message(
+          t('calculator.stockShort', {
+            name: s.name,
+            needed: formatNumber(s.needed, 0),
+            available: formatNumber(s.available, 0),
+          }),
+          'warn',
+        ),
+      ),
+    );
     if (saveButton) saveButton.disabled = !currentInput;
   }
 

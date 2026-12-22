@@ -192,6 +192,7 @@ describe('settings', () => {
     minPriceCt: 500,
     rounding: 'x.90',
     materialWaste: 0.05,
+    lowStockG: 150,
     companyName: 'Druckwerkstatt',
     companyAddress: 'Musterstraße 1\n12345 Musterstadt',
     quoteFooter: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.',

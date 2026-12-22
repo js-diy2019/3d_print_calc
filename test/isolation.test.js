@@ -169,3 +169,68 @@ describe('isolation: jobs', () => {
     expect((await userA.get(`/api/jobs/${jobA.id}`)).body.job.customerId).toBe(customerA.id);
   });
 });
+
+describe('isolation: spools and movements', () => {
+  let filamentA;
+  let spoolA;
+  beforeEach(async () => {
+    filamentA = (await userA.post('/api/filaments', FILAMENT)).body.filament;
+    spoolA = (
+      await userA.post('/api/spools', { filamentId: filamentA.id, weightG: 1000, label: 'A' })
+    ).body.spool;
+  });
+
+  const stateOfA = async () => ({
+    spool: (await userA.get(`/api/spools/${spoolA.id}`)).body.spool,
+    movements: (await userA.get(`/api/spools/${spoolA.id}/movements`)).body.movements,
+  });
+
+  it("user B does not see user A's spools in the list", async () => {
+    expect((await userB.get('/api/spools')).body.spools).toEqual([]);
+    const filtered = await userB.get(`/api/spools?filamentId=${filamentA.id}`);
+    expect(filtered.body.spools).toEqual([]);
+  });
+
+  it("user B can neither read, update nor delete user A's spool → 404", async () => {
+    const before = await stateOfA();
+    expect(before.movements).toHaveLength(1);
+    const path = `/api/spools/${spoolA.id}`;
+    const answers = [
+      await userB.get(path),
+      await userB.put(path, { label: 'stolen', opened: true }),
+      await userB.delete(path),
+      await userB.get(`${path}/movements`),
+      await userB.post(`${path}/correct`, { remainingG: 1 }),
+      await userB.post(`${path}/empty`),
+    ];
+    for (const res of answers) {
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: 'not_found' });
+    }
+    expect((await userB.get('/api/spools/999999')).body).toEqual(answers[0].body);
+    expect(await stateOfA()).toEqual(before);
+  });
+
+  it("user B cannot add a spool to user A's filament", async () => {
+    const res = await userB.post('/api/spools', { filamentId: filamentA.id, weightG: 500 });
+    expect(res.status).toBe(400);
+    expect(res.body.fields).toEqual([{ field: 'filamentId', code: 'not_found' }]);
+    const stock = (await userA.get(`/api/filaments/${filamentA.id}`)).body.filament.stockG;
+    expect(stock).toBe(1000);
+  });
+
+  it("user B's jobs never take filament from user A's spools", async () => {
+    const before = await stateOfA();
+    const printerB = (await userB.post('/api/printers', PRINTER)).body.printer;
+    const filamentB = (await userB.post('/api/filaments', FILAMENT)).body.filament;
+    const body = jobBody(printerB.id, [filamentB.id], { status: 'done' });
+    const chosen = await userB.post('/api/jobs', { ...body, spoolIds: [spoolA.id] });
+    expect(chosen.status).toBe(400);
+    expect(chosen.body.fields).toEqual([{ field: 'spoolIds.0', code: 'not_found' }]);
+    expect((await userB.get('/api/jobs')).body.jobs).toEqual([]);
+    const suggested = await userB.post('/api/jobs', body);
+    expect(suggested.status).toBe(201);
+    expect(suggested.body.job.stock.consumed).toEqual([]);
+    expect(await stateOfA()).toEqual(before);
+  });
+});

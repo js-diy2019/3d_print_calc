@@ -7,6 +7,8 @@ import { formatEuro, formatDate, formatDateTime, formatNumber, formatDuration } 
 import { JOB_STATUSES } from '../calculator-model.js';
 import { resultElements } from './result.js';
 import { statusBadge } from './jobs.js';
+import { spoolName } from './spools.js';
+import { spoolPicker } from './spool-picker.js';
 
 /** The job body for PUT, from a job as the API returns it. */
 export function jobBody(job, changes = {}) {
@@ -52,7 +54,78 @@ export async function render(container, { id, navigate }) {
     }
   }
 
+  const pickerSlot = h('div');
+
+  async function saveStatus(newStatus, spoolIds) {
+    const returned = job.stock.consumed.length > 0 && newStatus !== 'done';
+    job = (await api.put(`/jobs/${job.id}`, jobBody(job, { status: newStatus, spoolIds }))).job;
+    draw();
+    const text = t('jobs.statusSaved', { status: t(`jobs.status.${job.status}`) });
+    show(returned ? `${text} ${t('jobs.stockReturned')}` : text, 'success');
+  }
+
+  /** Let the user choose the spools for "done"; without any spool there is nothing to choose. */
+  async function chooseSpools() {
+    const { spools } = await api.get('/spools');
+    const picker = spoolPicker({
+      job,
+      spools,
+      onSubmit: (spoolIds) => saveStatus('done', spoolIds),
+      onCancel: () => draw(),
+    });
+    if (!picker) {
+      if (job.status === 'done') return show(t('jobs.stockNoSpools'), 'info');
+      return saveStatus('done', []);
+    }
+    replace(status);
+    replace(pickerSlot, picker);
+    picker.scrollIntoView({ block: 'nearest' });
+    picker.querySelector('input')?.focus();
+  }
+
+  /** Spools the job was deducted from, with a button to change them. */
+  function stockSection() {
+    if (job.status !== 'done') return null;
+    const { needed, consumed } = job.stock;
+    const names = new Map(job.snapshot.filaments.map((f) => [f.id, f.name]));
+    const total = (items) => items.reduce((sum, item) => sum + item.grams, 0);
+    const missing = total(needed) - total(consumed);
+    return h(
+      'div',
+      { class: 'job-stock' },
+      h('h4', {}, t('jobs.stock')),
+      consumed.length === 0
+        ? h('p', { class: 'muted' }, t('jobs.stockNone'))
+        : h(
+            'ul',
+            {},
+            consumed.map((c) =>
+              h(
+                'li',
+                {},
+                `${names.get(c.filamentId)} – ${spoolName(c)}: ${formatNumber(c.grams, 1)} g`,
+              ),
+            ),
+          ),
+      consumed.length > 0 && missing >= 0.05
+        ? h(
+            'p',
+            { class: 'muted small' },
+            t('jobs.stockMissing', { grams: formatNumber(missing, 1) }),
+          )
+        : null,
+      needed.length > 0
+        ? h(
+            'button',
+            { type: 'button', class: 'btn btn-small', onClick: () => run(chooseSpools) },
+            t('jobs.stockChange'),
+          )
+        : null,
+    );
+  }
+
   function draw() {
+    replace(pickerSlot);
     const { snapshot, result } = job;
     const statusSelect = h(
       'select',
@@ -60,10 +133,11 @@ export async function render(container, { id, navigate }) {
         id: 'job-status',
         onChange: (event) =>
           run(async () => {
-            job = (await api.put(`/jobs/${job.id}`, jobBody(job, { status: event.target.value })))
-              .job;
-            draw();
-            show(t('jobs.statusSaved', { status: t(`jobs.status.${job.status}`) }), 'success');
+            const chosen = event.target.value;
+            // stays on the saved status until the change is saved
+            event.target.value = job.status;
+            if (chosen === 'done') await chooseSpools();
+            else await saveStatus(chosen);
           }),
       },
       JOB_STATUSES.map((s) =>
@@ -84,6 +158,7 @@ export async function render(container, { id, navigate }) {
         h('a', { href: '#/jobs', class: 'btn btn-small' }, t('jobs.backToList')),
       ),
       status,
+      pickerSlot,
       job.pricesChanged
         ? h(
             'div',
@@ -142,7 +217,11 @@ export async function render(container, { id, navigate }) {
             class: 'btn btn-danger',
             onClick: () =>
               run(async () => {
-                if (!window.confirm(t('jobs.confirmDelete', { title: job.title }))) return;
+                const question = [
+                  t('jobs.confirmDelete', { title: job.title }),
+                  job.stock.consumed.length > 0 ? t('jobs.confirmDeleteStock') : null,
+                ];
+                if (!window.confirm(question.filter(Boolean).join(' '))) return;
                 await api.delete(`/jobs/${job.id}`);
                 navigate('/jobs');
               }),
@@ -185,6 +264,7 @@ export async function render(container, { id, navigate }) {
             fact(t('jobs.created'), formatDateTime(job.createdAt)),
             fact(t('jobs.updated'), formatDateTime(job.updatedAt)),
           ),
+          stockSection(),
           job.notes
             ? h('div', {}, h('h4', {}, t('jobs.notes')), h('p', { class: 'pre-line' }, job.notes))
             : null,

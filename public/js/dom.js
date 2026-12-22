@@ -44,7 +44,7 @@ export function colorSwatch(hex) {
   return el;
 }
 
-/** A status message box; `type` is "error", "success" or "info". */
+/** A status message box; `type` is "error", "success", "warn" or "info". */
 export function message(text, type = 'info') {
   return h(
     'p',
