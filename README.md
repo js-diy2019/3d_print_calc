@@ -207,6 +207,23 @@ copy of [SpoolmanDB](https://github.com/Donkie/SpoolmanDB) (MIT, see
 The color value of a filament is shown in the list. When a Bambu/Orca 3MF file is imported, the
 calculator suggests the filament with the same material and the most similar color.
 
+## Spool inventory
+
+Stock is tracked per spool. _Filamente → Spulen_ adds spools, corrects the remaining weight, marks
+a spool as empty and shows its history. The remaining weight is the sum of the spool's movements.
+A filament without spools is not tracked, so the inventory is optional.
+
+- **Setting a job to "Erledigt"** on the job page asks which spools it was printed from and deducts
+  the consumption incl. material waste, from top to bottom. The suggestion takes opened spools
+  first and the rest from the next one. When the status is set in the calculator form instead, the
+  suggestion is used; the spools can be changed on the job page afterwards.
+- A spool never goes below zero: what the chosen spools don't cover is shown, but not deducted.
+- **Undoing "Erledigt"** reverses the deduction. Editing the amounts of a finished job adjusts it.
+  Deleting a finished job keeps it, because the filament is gone.
+- Jobs that were done before the inventory existed are not deducted.
+- The filament list warns when the stock is below the limit from the settings (default 200 g), the
+  calculator when the stock doesn't cover the print.
+
 ## Slicer file import
 
 The calculator reads print time and filament usage from a slicer file dropped onto the page. The
