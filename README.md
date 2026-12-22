@@ -25,13 +25,14 @@ The app runs on <http://localhost:3000>, the database is created in `data/app.sq
 migrations run automatically on start. Configuration comes from environment variables, see
 [`.env.example`](.env.example).
 
-| Command          | Purpose                                 |
-| ---------------- | --------------------------------------- |
-| `npm run dev`    | start with auto-restart on file changes |
-| `npm start`      | start without watch mode                |
-| `npm test`       | run all tests (Vitest)                  |
-| `npm run lint`   | ESLint + Prettier check                 |
-| `npm run format` | format all files with Prettier          |
+| Command           | Purpose                                 |
+| ----------------- | --------------------------------------- |
+| `npm run dev`     | start with auto-restart on file changes |
+| `npm start`       | start without watch mode                |
+| `npm test`        | run all tests (Vitest)                  |
+| `npm run lint`    | ESLint + Prettier check                 |
+| `npm run format`  | format all files with Prettier          |
+| `npm run catalog` | update the filament catalog             |
 
 ## Run locally (Docker)
 
@@ -175,8 +176,10 @@ server/        Express app (app.js builds it, index.js starts it), config, db + 
 shared/        calculation logic, imported by backend and frontend
 public/        frontend without build step: js/app.js (hash router), js/views/*, js/forms.js,
                js/format.js (German numbers), all UI strings in js/i18n/de.js,
-               js/import/* (G-code and 3MF readers, run in the browser), vendor/ (fflate)
-scripts/       vendor.js copies browser libraries from node_modules to public/vendor
+               js/import/* (G-code and 3MF readers, run in the browser), vendor/ (fflate,
+               filament catalog)
+scripts/       vendor.js copies browser libraries from node_modules to public/vendor,
+               catalog.js updates the filament catalog
 test/          Vitest tests, sample slicer files in test/fixtures/
 ```
 
@@ -192,6 +195,17 @@ its current value. A duplicate is a new draft with current prices.
 The quote page is a print view: use the browser's print dialog to save it as a PDF. Company name,
 address and footer come from the settings. The job list can be exported as CSV for Excel
 (semicolon, decimal comma, UTF-8 with BOM), filtered like the list.
+
+## Filament catalog
+
+A new filament can be picked from a catalog (search by brand, material and color, German color names
+work too). It fills everything but the price, which the catalog doesn't have. The data is a trimmed
+copy of [SpoolmanDB](https://github.com/Donkie/SpoolmanDB) (MIT, see
+[`public/vendor/filament-catalog.LICENSE`](public/vendor/filament-catalog.LICENSE)) with the
+1.75 mm filaments only. To update it, run `npm run catalog` (needs git) and commit the changed file.
+
+The color value of a filament is shown in the list. When a Bambu/Orca 3MF file is imported, the
+calculator suggests the filament with the same material and the most similar color.
 
 ## Slicer file import
 

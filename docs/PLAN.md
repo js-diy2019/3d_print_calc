@@ -61,7 +61,7 @@ allow only one filament per job and don't handle quantities properly.
 ├── public/
 │   ├── index.html
 │   ├── css/app.css
-│   ├── vendor/             # fflate (local copy, no CDN)
+│   ├── vendor/             # fflate, filament catalog (local copies, no CDN)
 │   └── js/
 │       ├── app.js          # router (hash routing), auth state
 │       ├── api.js          # fetch wrapper
@@ -107,7 +107,7 @@ printers         (id, user_id, name, purchase_price_ct, upgrades_ct, lifetime_ho
                   is_default, archived, created_at, updated_at)
 
 filaments        (id, user_id, name, brand, material 'PLA'|'PETG'|'ASA'|'ABS'|'TPU'|'PA'|'PC'|'other',
-                  color, spool_price_ct, spool_weight_g, density_g_cm3 NULL,
+                  color, color_hex NULL, spool_price_ct, spool_weight_g, density_g_cm3 NULL,
                   notes, archived, created_at, updated_at)
 
 customers        (id, user_id, name, email, address, notes)    -- optional, phase 6
@@ -360,10 +360,10 @@ Bambu Studio writes print time and filament usage only into the exported sliced 
 - **Done when:** a saved Bambu Studio project can be imported and the user knows what is missing and how to get it
 
 ### Phase 11 – Filament catalog (issue #14)
-- [ ] Local copy of [SpoolmanDB](https://github.com/Donkie/SpoolmanDB) (MIT, licence included), trimmed, updated with an npm script
-- [ ] Search by brand, material and color in the filament form and the setup wizard; fills name, brand, material, color, spool weight and density (the catalog has no prices)
-- [ ] Map catalog materials to the app's materials (PLA+ → PLA, PA6-CF → PA, unknown → other)
-- [ ] New column for the color value: color swatch in the list, better filament suggestion on import
+- [x] Local copy of [SpoolmanDB](https://github.com/Donkie/SpoolmanDB) (MIT, licence included), trimmed, updated with an npm script
+- [x] Search by brand, material and color in the filament form and the setup wizard; fills name, brand, material, color, spool weight and density (the catalog has no prices)
+- [x] Map catalog materials to the app's materials (PLA+ → PLA, PA6-CF → PA, unknown → other)
+- [x] New column for the color value: color swatch in the list, better filament suggestion on import
 - **Done when:** a filament of a well-known brand is added by choosing it and typing the price
 
 ### Phase 12 – Spool inventory (issue #3)
