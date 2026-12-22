@@ -11,6 +11,11 @@ export const filamentSchema = z.object({
   brand: optionalText(100),
   material: z.enum(MATERIALS),
   color: optionalText(50),
+  colorHex: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .nullish()
+    .transform((v) => v?.toUpperCase() ?? null),
   spoolPriceCt: z.number().int().min(0).max(10_000_000),
   spoolWeightG: z.number().int().min(1).max(100_000),
   densityGCm3: z
@@ -30,6 +35,7 @@ export function toFilament(row) {
     brand: row.brand,
     material: row.material,
     color: row.color,
+    colorHex: row.color_hex,
     spoolPriceCt: row.spool_price_ct,
     spoolWeightG: row.spool_weight_g,
     densityGCm3: row.density_g_cm3,
@@ -51,6 +57,7 @@ function values(f) {
     f.brand,
     f.material,
     f.color,
+    f.colorHex,
     f.spoolPriceCt,
     f.spoolWeightG,
     f.densityGCm3,
@@ -77,9 +84,9 @@ export function filamentsRouter() {
     const data = parse(filamentSchema, req.body);
     const id = db
       .prepare(
-        `INSERT INTO filaments (user_id, name, brand, material, color, spool_price_ct,
-           spool_weight_g, density_g_cm3, notes, archived)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO filaments (user_id, name, brand, material, color, color_hex,
+           spool_price_ct, spool_weight_g, density_g_cm3, notes, archived)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(req.user.id, ...values(data)).lastInsertRowid;
     res.status(201).json({ filament: toFilament(findFilament(db, req.user.id, id)) });
@@ -97,8 +104,8 @@ export function filamentsRouter() {
     if (!findFilament(db, req.user.id, id)) throw notFound();
     const data = parse(filamentSchema, req.body);
     db.prepare(
-      `UPDATE filaments SET name = ?, brand = ?, material = ?, color = ?, spool_price_ct = ?,
-         spool_weight_g = ?, density_g_cm3 = ?, notes = ?, archived = ?, updated_at = ?
+      `UPDATE filaments SET name = ?, brand = ?, material = ?, color = ?, color_hex = ?,
+         spool_price_ct = ?, spool_weight_g = ?, density_g_cm3 = ?, notes = ?, archived = ?, updated_at = ?
        WHERE id = ? AND user_id = ?`,
     ).run(...values(data), new Date().toISOString(), id, req.user.id);
     res.json({ filament: toFilament(findFilament(db, req.user.id, id)) });

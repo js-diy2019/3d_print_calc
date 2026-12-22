@@ -4,6 +4,8 @@
 // The state keeps the raw text of every input (German number format), so half-typed values
 // survive re-rendering. Units as typed: euros, percent, hours/minutes, grams.
 import { parseNumber, toInputNumber, centsToInput } from './format.js';
+import { appMaterial } from './catalog.js';
+import { colorDistance, normalizeHex } from './color.js';
 import { metersToGrams } from './import/gcode-parser.js';
 
 export const DEFAULT_DENSITY = 1.24;
@@ -208,15 +210,23 @@ export function buildCalcInput(state, { printers, filaments, settings }) {
 }
 
 /**
- * Best library filament for an imported slot: same material type, else the filament
- * chosen before (`currentId`), else the first active one.
+ * Best library filament for an imported slot: same material type and the most similar color,
+ * else the filament chosen before (`currentId`), else the first active one.
  */
 export function suggestFilament(slot, filaments, currentId = '') {
   const active = activeOnly(filaments);
-  const type = slot.type?.toUpperCase();
-  const byType = type ? active.find((f) => f.material.toUpperCase() === type) : null;
+  const material = appMaterial(slot.type);
+  // "other" covers unrelated materials, so it is no match
+  const sameMaterial = material === 'other' ? [] : active.filter((f) => f.material === material);
+  const color = normalizeHex(slot.color);
+  const byColor = color
+    ? sameMaterial
+        .filter((f) => f.colorHex)
+        .map((f) => ({ f, distance: colorDistance(color, f.colorHex) }))
+        .sort((a, b) => a.distance - b.distance)[0]?.f
+    : null;
   const current = active.find((f) => String(f.id) === String(currentId));
-  return byType ?? current ?? active[0] ?? null;
+  return byColor ?? sameMaterial[0] ?? current ?? active[0] ?? null;
 }
 
 /** Fill time, filaments and parts per plate from an imported plate. */
