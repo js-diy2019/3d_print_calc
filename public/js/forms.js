@@ -3,6 +3,7 @@
 import { h, replace, message } from './dom.js';
 import { t, has } from './i18n/index.js';
 import { ApiError } from './api.js';
+import { normalizeHex } from './color.js';
 import { parseNumber, toInputNumber, centsToInput, formatNumber } from './format.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -43,6 +44,11 @@ function readField(field, input) {
     }
     if (field.kind === 'email' && !EMAIL.test(raw)) return { error: ['validation.email'] };
     return { value: raw };
+  }
+
+  if (field.kind === 'color') {
+    const value = normalizeHex(raw);
+    return value ? { value } : { error: ['validation.color'] };
   }
 
   // numeric kinds
@@ -96,6 +102,7 @@ function buildInput(field, id, value) {
         required: field.required,
       });
     case 'text':
+    case 'color':
       return h('input', {
         ...common,
         type: 'text',
@@ -114,6 +121,26 @@ function buildInput(field, id, value) {
         autocomplete: 'off',
       });
   }
+}
+
+/** Color picker next to the text input. The text input holds the value, so it can stay empty. */
+function colorControl(input, field) {
+  const picker = h('input', {
+    type: 'color',
+    'aria-label': t('common.pickColor', { label: field.label }),
+    onInput: () => {
+      input.value = picker.value.toUpperCase();
+    },
+  });
+  const sync = () => {
+    const value = normalizeHex(input.value);
+    picker.value = (value ?? '#FFFFFF').toLowerCase();
+    picker.classList.toggle('color-empty', !value);
+  };
+  input.addEventListener('input', sync);
+  picker.addEventListener('input', sync);
+  sync();
+  return h('div', { class: 'color-input' }, picker, input);
 }
 
 /**
@@ -164,7 +191,9 @@ export function createForm({
         ? null
         : field.unit
           ? h('div', { class: 'input-unit' }, input, h('span', { class: 'unit' }, field.unit))
-          : input;
+          : field.kind === 'color'
+            ? colorControl(input, field)
+            : input;
     const row = h(
       'div',
       { class: `field${field.wide || field.kind === 'textarea' ? ' field-wide' : ''}` },
@@ -173,7 +202,7 @@ export function createForm({
       field.hint ? h('p', { class: 'hint', id: `${id}-hint` }, field.hint) : null,
       error,
     );
-    rows.set(field.name, { field, input, error, row });
+    rows.set(field.name, { field, input, error, row, initial: input.value });
     groups.push(row);
   }
 
@@ -257,7 +286,23 @@ export function createForm({
     }
   });
 
-  return { element: form, showStatus, setError };
+  /** Fill some fields (stored units); fields that are not named keep their value. */
+  function setValues(newValues) {
+    for (const [name, value] of Object.entries(newValues)) {
+      const entry = rows.get(name);
+      if (!entry) continue;
+      if (entry.field.kind === 'checkbox') entry.input.checked = Boolean(value);
+      else entry.input.value = toDisplay(entry.field, value);
+      entry.input.dispatchEvent(new Event('input'));
+      setError(name, null);
+    }
+  }
+
+  /** Whether the field differs from the value the form was opened with. */
+  const isChanged = (name) => rows.get(name).input.value !== rows.get(name).initial;
+  const focus = (name) => rows.get(name).input.focus();
+
+  return { element: form, showStatus, setError, setValues, isChanged, focus };
 }
 
 /** i18n key for a field error code from the server (zod issue codes and our own). */

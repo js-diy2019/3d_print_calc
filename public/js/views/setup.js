@@ -6,6 +6,7 @@ import { api } from '../api.js';
 import { createForm, errorText } from '../forms.js';
 import { printerFields } from './printers.js';
 import { filamentFields } from './filaments.js';
+import { catalogPicker } from './catalog-picker.js';
 
 export const SUGGESTED_PRINTER = {
   name: 'Bambu Lab P1S',
@@ -97,7 +98,7 @@ export async function render(container, { navigate }) {
     );
   }
 
-  function panel(title, intro, form) {
+  function panel(title, intro, form, header = null) {
     replace(
       container,
       h('div', { class: 'page-header' }, h('h2', {}, t('setup.title'))),
@@ -108,6 +109,7 @@ export async function render(container, { navigate }) {
         { class: 'panel setup-panel' },
         h('h3', {}, title),
         h('p', { class: 'setup-intro' }, intro),
+        header,
         form.element,
       ),
     );
@@ -159,7 +161,7 @@ export async function render(container, { navigate }) {
           next();
         },
       });
-      panel(t('setup.step.filament'), t('setup.filamentIntro'), form);
+      panel(t('setup.step.filament'), t('setup.filamentIntro'), form, catalogPicker(form));
     } else {
       replace(
         container,

@@ -27,6 +27,7 @@ export default {
   'action.copy': 'Kopieren',
   'action.copied': 'Kopiert!',
   'common.optional': 'optional',
+  'common.pickColor': '{label} auswählen',
   'common.yes': 'Ja',
   'common.no': 'Nein',
   'common.saved': 'Gespeichert.',
@@ -72,7 +73,7 @@ export default {
   'setup.printerIntro':
     'Die Werte sind ein Vorschlag für einen Bambu Lab P1S. Passe sie an deinen Drucker an.',
   'setup.filamentIntro':
-    'Ein Vorschlag für eine Rolle PLA zu 20 €/kg. Weitere Filamente legst du später unter „Filamente“ an.',
+    'Suche dein Filament im Katalog oder passe den Vorschlag an (eine Rolle PLA zu 20 €/kg). Weitere Filamente legst du später unter „Filamente“ an.',
   'setup.doneTitle': 'Alles bereit!',
   'setup.doneIntro': 'So kommst du zu deinem ersten Angebot:',
   'setup.doneStep1':
@@ -123,6 +124,8 @@ export default {
   'filaments.brand': 'Hersteller',
   'filaments.material': 'Material',
   'filaments.color': 'Farbe',
+  'filaments.colorHex': 'Farbwert',
+  'filaments.colorHexHint': 'Für das Farbfeld in der Liste und die Zuordnung beim Import.',
   'filaments.spoolPrice': 'Preis pro Spule',
   'filaments.spoolWeight': 'Filament pro Spule',
   'filaments.spoolWeightHint': 'Nettogewicht ohne Spule, meist 1.000 g.',
@@ -131,6 +134,23 @@ export default {
   'filaments.notes': 'Notizen',
   'filaments.pricePerKg': '{price} pro kg',
   'material.other': 'Sonstiges',
+
+  // Filament catalog (English names, so German search words are translated)
+  'catalog.label': 'Aus dem Katalog übernehmen',
+  'catalog.placeholder': 'z. B. Bambu PLA schwarz',
+  'catalog.hint': 'Suche nach Hersteller, Material und Farbe. Den Preis ergänzt du selbst.',
+  'catalog.results': '{count} Treffer',
+  'catalog.moreResults': '{shown} von {total} Treffern – gib mehr Wörter ein.',
+  'catalog.noResults': 'Kein Treffer – du kannst das Filament unten von Hand eintragen.',
+  'catalog.loadError':
+    'Der Katalog konnte nicht geladen werden. Du kannst das Filament unten von Hand eintragen.',
+  'catalog.chosen': '„{name}“ übernommen. Bitte noch den Preis prüfen oder eintragen.',
+  'catalog.synonyms':
+    'schwarz=black weiß=white grau=gray/grey silber=silver rot=red blau=blue grün=green ' +
+    'gelb=yellow lila=purple/violet violett=violet/purple rosa=pink braun=brown ' +
+    'türkis=turquoise/teal/cyan transparent=clear/translucent durchsichtig=clear/transparent/translucent ' +
+    'natur=natural matt=matte seide=silk holz=wood marmor=marble kupfer=copper bronze=bronze ' +
+    'hell=light dunkel=dark leuchtend=glow',
 
   // Settings
   'settings.title': 'Einstellungen',
@@ -429,6 +449,7 @@ export default {
   'validation.max': 'Der Wert ist zu groß (höchstens {max}).',
   'validation.below': 'Der Wert muss kleiner als {max} sein.',
   'validation.tooLong': 'Höchstens {max} Zeichen.',
+  'validation.color': 'Bitte einen Farbwert wie #1A2B3C eingeben.',
   'validation.email': 'Bitte eine gültige E-Mail-Adresse eingeben.',
   'validation.passwordLength': 'Mindestens 10 Zeichen.',
   'validation.invalid': 'Bitte prüfen.',

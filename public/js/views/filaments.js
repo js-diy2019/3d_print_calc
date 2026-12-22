@@ -1,5 +1,7 @@
 import { t } from '../i18n/index.js';
 import { formatEuro, formatNumber } from '../format.js';
+import { colorSwatch } from '../dom.js';
+import { catalogPicker } from './catalog-picker.js';
 import { renderLibrary } from './library.js';
 
 export const MATERIALS = ['PLA', 'PETG', 'ASA', 'ABS', 'TPU', 'PA', 'PC', 'other'];
@@ -25,6 +27,13 @@ export const filamentFields = () => [
   },
   { name: 'brand', label: t('filaments.brand'), kind: 'text', maxLength: 100 },
   { name: 'color', label: t('filaments.color'), kind: 'text', maxLength: 50 },
+  {
+    name: 'colorHex',
+    label: t('filaments.colorHex'),
+    kind: 'color',
+    placeholder: '#1A2B3C',
+    hint: t('filaments.colorHexHint'),
+  },
   {
     name: 'spoolPriceCt',
     label: t('filaments.spoolPrice'),
@@ -55,6 +64,13 @@ export const filamentFields = () => [
   { name: 'notes', label: t('filaments.notes'), kind: 'textarea', maxLength: 2000 },
 ];
 
+/** Swatch, brand and color name; null when nothing is known. */
+function colorLine(f) {
+  const text = [f.brand, f.color ?? f.colorHex].filter(Boolean).join(' · ');
+  if (!text) return null;
+  return f.colorHex ? [colorSwatch(f.colorHex), ' ', text] : text;
+}
+
 export function render(container) {
   return renderLibrary(container, {
     path: '/filaments',
@@ -65,10 +81,11 @@ export function render(container) {
     empty: t('filaments.empty'),
     fields: filamentFields(),
     defaults: { material: 'PLA', spoolWeightG: 1000, densityGCm3: 1.24 },
+    newFormHeader: catalogPicker,
     badges: (f) => [materialLabel(f.material)],
     details: (f) =>
       [
-        [f.brand, f.color].filter(Boolean).join(' · ') || null,
+        colorLine(f),
         `${formatEuro(f.spoolPriceCt)} / ${formatNumber(f.spoolWeightG, 0)} ${t('unit.grams')} · ${t(
           'filaments.pricePerKg',
           {
