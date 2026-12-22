@@ -75,4 +75,64 @@ fs.writeFileSync(
   }),
 );
 
+// A project saved with "Save project" in Bambu Studio 2.9: slice_info.config has only the header.
+// Structure taken from a real file. Plate 1: two objects in slot 1, one of them with a part in
+// slot 2 and a support blocker in slot 3; plate 2: one object in slot 2; plate 3 is empty.
+const projectSliceInfo = `<?xml version="1.0" encoding="UTF-8"?>
+<config>
+  <header>
+    <header_item key="X-BBL-Client-Type" value="slicer"/>
+    <header_item key="X-BBL-Client-Version" value="02.09.02.65"/>
+  </header>
+</config>
+`;
+
+const part = (id, subtype, extruder) => `    <part id="${id}" subtype="${subtype}">
+      <metadata key="name" value="Part ${id}"/>
+${extruder === null ? '' : `      <metadata key="extruder" value="${extruder}"/>\n`}    </part>
+`;
+const object = (id, extruder, parts) => `  <object id="${id}">
+    <metadata key="name" value="Object ${id}"/>
+    <metadata key="extruder" value="${extruder}"/>
+    <metadata face_count="1912"/>
+${parts}  </object>
+`;
+const plate = (index, objectIds) => `  <plate>
+    <metadata key="plater_id" value="${index}"/>
+    <metadata key="plater_name" value=""/>
+${objectIds
+  .map(
+    (id) => `    <model_instance>
+      <metadata key="object_id" value="${id}"/>
+      <metadata key="instance_id" value="0"/>
+    </model_instance>
+`,
+  )
+  .join('')}  </plate>
+`;
+const modelSettings = `<?xml version="1.0" encoding="UTF-8"?>
+<config>
+${object(2, 1, part(1, 'normal_part', null))}${object(
+  4,
+  1,
+  part(3, 'normal_part', 0) + part(5, 'normal_part', 2) + part(6, 'support_blocker', 3),
+)}${object(8, 2, part(7, 'normal_part', null))}${plate(1, [2, 4])}${plate(2, [8])}${plate(3, [])}</config>
+`;
+const projectSettings = {
+  filament_colour: ['#161616', '#FFFFFF', '#FF0000'],
+  filament_type: ['PLA', 'PETG', 'TPU'],
+  printer_model: 'Bambu Lab P1S',
+};
+
+fs.writeFileSync(
+  new URL('bambu-project.3mf', dir),
+  zipSync({
+    '[Content_Types].xml': [strToU8(contentTypes), fixed],
+    '3D/3dmodel.model': [strToU8('<model unit="millimeter"/>'), fixed],
+    'Metadata/project_settings.config': [strToU8(JSON.stringify(projectSettings)), fixed],
+    'Metadata/model_settings.config': [strToU8(modelSettings), fixed],
+    'Metadata/slice_info.config': [strToU8(projectSliceInfo), fixed],
+  }),
+);
+
 console.log('3MF fixtures written');

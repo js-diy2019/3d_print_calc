@@ -200,8 +200,11 @@ file is read in the browser and never uploaded. Supported:
 
 - G-code (`.gcode`) from PrusaSlicer, OrcaSlicer, Bambu Studio and Cura (Marlin and Griffin
   flavor). Large files are read only at the start and end, where the slicers write the summary.
-- Sliced project files (`.3mf`, `.gcode.3mf`) from Bambu Studio and OrcaSlicer, with a choice
-  of plate when there are several.
+- Exported sliced files (`.gcode.3mf`) from Bambu Studio and OrcaSlicer, with a choice of plate
+  when there are several.
+- Bambu Studio projects saved with "Save project" (`.3mf`): these contain no print time and no
+  filament usage, even after slicing. Only the number of objects and the filament materials are
+  taken over; time and grams are typed in by hand. Export the sliced file to get everything.
 
 Binary G-code (`.bgcode`) is not supported; export plain G-code instead. Cura reports filament
 length or volume only, so grams are computed with the chosen filament's density.

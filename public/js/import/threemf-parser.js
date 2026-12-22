@@ -8,10 +8,18 @@
 //     <object identify_id="123" name="Part" skipped="false" />
 //     <filament id="1" type="PLA" color="#FFFFFF" used_m="5.68" used_g="17.00" … />
 //   </plate>
-// Only the ZIP directory and this one entry are read, not the whole (possibly large) file.
+// Bambu Studio writes these values only when exporting the sliced file. A project saved with
+// "Save project" has no time and no weights, even after slicing. For such a project the plates,
+// objects and filaments come from model_settings.config and project_settings.config instead.
+// Only the ZIP directory and these entries are read, not the whole (possibly large) file.
 import { inflateSync, strFromU8 } from '../../vendor/fflate.js';
 
 export const SLICE_INFO = 'Metadata/slice_info.config';
+export const MODEL_SETTINGS = 'Metadata/model_settings.config';
+export const PROJECT_SETTINGS = 'Metadata/project_settings.config';
+
+// parts that are not printed themselves
+const HELPER_PARTS = new Set(['negative_part', 'support_blocker', 'support_enforcer']);
 
 const EOCD_SIGNATURE = 0x06054b50;
 const CENTRAL_SIGNATURE = 0x02014b50;
@@ -134,11 +142,7 @@ function decodeXml(text) {
 export function parseSliceInfo(xml) {
   const plates = [];
   for (const [, body] of xml.matchAll(/<plate>([\s\S]*?)<\/plate>/g)) {
-    const meta = {};
-    for (const [tag] of body.matchAll(/<metadata\b[^>]*>/g)) {
-      const { key, value } = attributes(tag);
-      if (key) meta[key] = value;
-    }
+    const meta = metadata(body);
     const objects = [...body.matchAll(/<object\b[^>]*>/g)]
       .map(([tag]) => attributes(tag))
       .filter((object) => object.skipped !== 'true');
@@ -166,16 +170,88 @@ export function parseSliceInfo(xml) {
   return plates;
 }
 
+/** The `key`/`value` pairs of all <metadata> tags in a piece of XML. */
+function metadata(xml) {
+  const result = {};
+  for (const [tag] of xml.matchAll(/<metadata\b[^>]*>/g)) {
+    const { key, value } = attributes(tag);
+    if (key) result[key] = value;
+  }
+  return result;
+}
+
 /**
- * Read a 3MF file (File or Blob). Throws an Error with `code`:
- * "not_a_zip", "not_sliced" (no slice_info.config: project was saved without slicing).
+ * Plates of a project without slicing results: objects and filament slots per plate, but no
+ * print time and no weights (`sliced: false`). Filaments used only for supports or painted
+ * onto a model are not detected.
+ * @param {string} modelXml     Metadata/model_settings.config
+ * @param {object} [project]    parsed Metadata/project_settings.config
+ */
+export function parseProject(modelXml, project = {}) {
+  const slotsByObject = new Map();
+  for (const [, tag, body] of modelXml.matchAll(/(<object\b[^>]*>)([\s\S]*?)<\/object>/g)) {
+    // the object's own metadata comes before its parts; slot 0 means "same as the object"
+    const own = Number(metadata(body.split('<part')[0]).extruder) || 1;
+    const slots = [...body.matchAll(/(<part\b[^>]*>)([\s\S]*?)<\/part>/g)]
+      .filter(([, part]) => !HELPER_PARTS.has(attributes(part).subtype))
+      .map(([, , partBody]) => Number(metadata(partBody).extruder) || own);
+    slotsByObject.set(attributes(tag).id, slots.length > 0 ? slots : [own]);
+  }
+
+  const plates = [];
+  for (const [, body] of modelXml.matchAll(/<plate>([\s\S]*?)<\/plate>/g)) {
+    const objects = [...body.matchAll(/<model_instance>([\s\S]*?)<\/model_instance>/g)].map(
+      ([, instance]) => metadata(instance).object_id,
+    );
+    if (objects.length === 0) continue;
+    const slots = new Set(objects.flatMap((id) => slotsByObject.get(id) ?? [1]));
+    plates.push({
+      index: Number(metadata(body).plater_id) || plates.length + 1,
+      sliced: false,
+      printMinutes: null,
+      weightG: null,
+      objects: objects.length,
+      filaments: [...slots]
+        .sort((a, b) => a - b)
+        .map((slot) => ({
+          slot,
+          type: project.filament_type?.[slot - 1] || null,
+          color: project.filament_colour?.[slot - 1] || null,
+          grams: null,
+          meters: null,
+          volumeCm3: null,
+        })),
+    });
+  }
+  return plates;
+}
+
+async function readProject(blob) {
+  const model = await readZipEntry(blob, MODEL_SETTINGS);
+  if (!model) return [];
+  const settings = await readZipEntry(blob, PROJECT_SETTINGS);
+  let project = {};
+  try {
+    if (settings) project = JSON.parse(strFromU8(settings)) ?? {};
+  } catch {
+    // unreadable settings: material and color stay unknown
+  }
+  return parseProject(strFromU8(model), project);
+}
+
+/**
+ * Read a 3MF file (File or Blob). Plates of a project without slicing results have
+ * `sliced: false`. Throws an Error with `code`: "not_a_zip", "not_sliced" (neither slicing
+ * results nor plates of a Bambu Studio / OrcaSlicer project).
  */
 export async function readThreemfFile(blob) {
   const bytes = await readZipEntry(blob, SLICE_INFO);
-  if (!bytes) throw importError('not_sliced');
-  const plates = parseSliceInfo(strFromU8(bytes)).filter(
-    (plate) => plate.printMinutes !== null || plate.filaments.length > 0,
-  );
+  const sliced = bytes
+    ? parseSliceInfo(strFromU8(bytes)).filter(
+        (plate) => plate.printMinutes !== null || plate.filaments.length > 0,
+      )
+    : [];
+  const plates = sliced.length > 0 ? sliced : await readProject(blob);
   if (plates.length === 0) throw importError('not_sliced');
   return plates;
 }

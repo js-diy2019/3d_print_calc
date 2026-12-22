@@ -226,6 +226,10 @@ export function applyImport(state, plate, { filaments }, info) {
     const total = Math.round(plate.printMinutes);
     next.printHours = String(Math.floor(total / 60));
     next.printMins = String(total % 60);
+  } else if (plate.sliced === false) {
+    // the time typed before belongs to another print
+    next.printHours = '';
+    next.printMins = '';
   }
   if (plate.filaments.length > 0) {
     next.filaments = plate.filaments.map((slot, index) => {

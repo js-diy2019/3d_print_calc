@@ -11,9 +11,10 @@ function importError(code) {
 /**
  * @param {File|Blob & { name: string }} file
  * @returns {Promise<{ fileName: string, slicer: string, plates: {
- *   index: number, printMinutes: number|null, objects: number|null,
+ *   index: number, sliced?: false, printMinutes: number|null, objects: number|null,
  *   filaments: { slot: number, type?: string|null, color?: string|null,
  *                grams: number|null, meters: number|null, volumeCm3: number|null }[] }[] }>}
+ *   `sliced: false`: a project saved without slicing results, print time and weights are missing
  * @throws {Error} with `code`: "bgcode", "unsupported", "no_metadata", "not_a_zip", "not_sliced"
  */
 export async function importFile(file) {
@@ -49,6 +50,7 @@ export function combinePlates(plates) {
   }
   return {
     index: 0,
+    ...(plates.some((p) => p.sliced === false) && { sliced: false }),
     printMinutes: plates.reduce((total, p) => total + (p.printMinutes ?? 0), 0),
     objects: plates.reduce((total, p) => total + (p.objects ?? 0), 0),
     filaments: [...bySlot.values()]
