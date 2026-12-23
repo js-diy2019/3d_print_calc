@@ -7,6 +7,7 @@ import { parseNumber, toInputNumber, centsToInput } from './format.js';
 import { appMaterial } from './catalog.js';
 import { colorDistance, normalizeHex } from './color.js';
 import { metersToGrams } from './import/gcode-parser.js';
+import { materialConsumption } from '/shared/calc.js';
 
 export const DEFAULT_DENSITY = 1.24;
 
@@ -286,6 +287,25 @@ export function segmentAmounts(result) {
     profit: Math.max(0, result.profitCt),
     vat: result.vatCt,
   };
+}
+
+/**
+ * Filaments whose stock does not cover the calculated print (incl. waste). Filaments without
+ * recorded spools are skipped. For an edited job that is already done, its own consumption is
+ * part of what is available.
+ * @returns {{ name: string, needed: number, available: number }[]}
+ */
+export function stockShortages(result, { filaments, settings }, job = null) {
+  const consumed = job?.stock.consumed ?? [];
+  // done without a deduction: its filament is gone, but was never taken from the stock
+  if (job?.status === 'done' && consumed.length === 0) return [];
+  return materialConsumption(result, settings.materialWaste).flatMap(({ filamentId, grams }) => {
+    const filament = filaments.find((f) => f.id === filamentId);
+    if (typeof filament?.stockG !== 'number') return [];
+    const own = consumed.filter((c) => c.filamentId === filamentId);
+    const available = own.reduce((sum, c) => sum + c.grams, filament.stockG);
+    return grams > available ? [{ name: filament.name, needed: grams, available }] : [];
+  });
 }
 
 // ---------------------------------------------------------------------------

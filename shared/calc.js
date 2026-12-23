@@ -271,6 +271,49 @@ export function calculateJob(input) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Filament stock
+// ---------------------------------------------------------------------------
+
+/** Weights in the stock are kept to 0.01 g, so sums don't collect float noise. */
+export const roundGrams = (grams) => Math.round(grams * 100) / 100;
+
+/**
+ * Filament a job takes from the stock, incl. material waste: one entry per filament, even if
+ * the job uses it in several rows.
+ * @param {{ filaments: { id: number, grams: number }[] }} result  from calculateJob()
+ * @param {number} materialWaste
+ * @returns {{ filamentId: number, grams: number }[]}
+ */
+export function materialConsumption(result, materialWaste) {
+  const totals = new Map();
+  for (const { id, grams } of result.filaments) {
+    totals.set(id, (totals.get(id) ?? 0) + grams * (1 + materialWaste));
+  }
+  return [...totals]
+    .map(([filamentId, grams]) => ({ filamentId, grams: roundGrams(grams) }))
+    .filter((item) => item.grams > 0);
+}
+
+/**
+ * Split `grams` over spools in the given order: the first spool is used up before the next one.
+ * A spool never goes below zero; what the spools can't cover is returned as `missing`.
+ * @param {number} grams
+ * @param {{ id: number, remainingG: number }[]} spools
+ * @returns {{ items: { spoolId: number, grams: number }[], missing: number }}
+ */
+export function planConsumption(grams, spools) {
+  const items = [];
+  let missing = roundGrams(grams);
+  for (const spool of spools) {
+    const taken = roundGrams(Math.min(missing, spool.remainingG));
+    if (taken <= 0) continue;
+    items.push({ spoolId: spool.id, grams: taken });
+    missing = roundGrams(missing - taken);
+  }
+  return { items, missing };
+}
+
 function sum(values) {
   return values.reduce((a, b) => a + b, 0);
 }

@@ -41,14 +41,27 @@ export function toFilament(row) {
     densityGCm3: row.density_g_cm3,
     notes: row.notes,
     archived: row.archived === 1,
+    // null: no spools recorded, the stock of this filament is not tracked
+    stockG: row.stock_g,
+    // without the ones marked as empty
+    spoolCount: row.spool_count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
+const SELECT_WITH_STOCK = `
+  SELECT f.*,
+    (SELECT ROUND(COALESCE(SUM(m.grams), 0), 2)
+       FROM spools s LEFT JOIN spool_movements m ON m.spool_id = s.id AND m.user_id = s.user_id
+      WHERE s.filament_id = f.id AND s.user_id = f.user_id HAVING COUNT(s.id) > 0) AS stock_g,
+    (SELECT COUNT(*) FROM spools s
+      WHERE s.filament_id = f.id AND s.user_id = f.user_id AND s.emptied_at IS NULL) AS spool_count
+  FROM filaments f`;
+
 /** Every query filters by the session user's id (hard rule 1). */
 function findFilament(db, userId, id) {
-  return db.prepare('SELECT * FROM filaments WHERE id = ? AND user_id = ?').get(id, userId);
+  return db.prepare(`${SELECT_WITH_STOCK} WHERE f.id = ? AND f.user_id = ?`).get(id, userId);
 }
 
 function values(f) {
@@ -73,7 +86,8 @@ export function filamentsRouter() {
   router.get('/', (req, res) => {
     const rows = req.app.locals.db
       .prepare(
-        'SELECT * FROM filaments WHERE user_id = ? ORDER BY archived, material, name COLLATE NOCASE, id',
+        `${SELECT_WITH_STOCK} WHERE f.user_id = ?
+          ORDER BY f.archived, f.material, f.name COLLATE NOCASE, f.id`,
       )
       .all(req.user.id);
     res.json({ filaments: rows.map(toFilament) });

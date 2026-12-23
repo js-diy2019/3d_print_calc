@@ -100,7 +100,7 @@ settings         (user_id PK, currency 'EUR', electricity_ct_per_kwh, labor_ct_p
                   vat_rate, small_business BOOL,  -- §19 UStG: no VAT shown
                   default_markup, default_marketplace_fee, default_packaging_ct,
                   min_price_ct, rounding 'none'|'0.10'|'0.50'|'1.00'|'x.90'|'x.99',
-                  material_waste, company_name, company_address, quote_footer)
+                  material_waste, low_stock_g, company_name, company_address, quote_footer)
 
 printers         (id, user_id, name, purchase_price_ct, upgrades_ct, lifetime_hours,
                   avg_power_w, maintenance_ct_per_hour, failure_rate, notes,
@@ -109,6 +109,13 @@ printers         (id, user_id, name, purchase_price_ct, upgrades_ct, lifetime_ho
 filaments        (id, user_id, name, brand, material 'PLA'|'PETG'|'ASA'|'ABS'|'TPU'|'PA'|'PC'|'other',
                   color, color_hex NULL, spool_price_ct, spool_weight_g, density_g_cm3 NULL,
                   notes, archived, created_at, updated_at)
+
+spools           (id, user_id, filament_id, number,      -- numbered per filament: "Spule 2"
+                  label NULL, opened, emptied_at NULL, created_at, updated_at)
+
+spool_movements  (id, user_id, spool_id, job_id NULL, kind 'added'|'consumed'|'corrected',
+                  grams,               -- signed; the remaining weight is the sum
+                  note NULL, created_at)
 
 customers        (id, user_id, name, email, address, notes)    -- optional, phase 6
 
@@ -179,9 +186,14 @@ profit margin in %, total print time, total material in grams, number of plates.
 | GET/PUT/DELETE | `/api/printers/:id` | |
 | GET/POST | `/api/filaments` | |
 | GET/PUT/DELETE | `/api/filaments/:id` | |
+| GET/POST | `/api/spools` | list (filter: filamentId), opened ones first / add |
+| GET/PUT/DELETE | `/api/spools/:id` | delete only if no job used it |
+| GET | `/api/spools/:id/movements` | history |
+| POST | `/api/spools/:id/correct` | set the actual remaining weight |
+| POST | `/api/spools/:id/empty` | mark as empty |
 | POST | `/api/calc` | calculate without saving (the frontend also calculates live locally) |
 | GET/POST | `/api/jobs` | list (filter: status, search) / create |
-| GET/PUT/DELETE | `/api/jobs/:id` | |
+| GET/PUT/DELETE | `/api/jobs/:id` | status `done` deducts from `spoolIds` (left out: suggested spools) |
 | POST | `/api/jobs/:id/duplicate` | |
 | POST | `/api/jobs/:id/recalculate` | refresh snapshot with current prices |
 | GET | `/api/jobs/export.csv` | |
@@ -226,7 +238,7 @@ After import: show the detected values; the user maps each detected extruder to 
    Big final price and price per part at the top. Import a file via drag & drop or button. Button "Save as job".
 3. **Jobs:** list with status filter and search; open, duplicate, delete, CSV export
 4. **Quote:** print view of a job (own `@media print` CSS) with company name, address, line items, VAT or §19 note → "Save as PDF" in the browser
-5. **Printers** and **Filaments:** lists with forms; archive instead of delete when used in jobs
+5. **Printers** and **Filaments:** lists with forms; archive instead of delete when used in jobs. Each filament has a page with its spools
 6. **Settings:** electricity price, hourly rate, VAT / small business, default markup, rounding, company details for quotes
 7. **Admin:** create invite (copy link), open invites, user list, deactivate user
 
@@ -368,12 +380,12 @@ Bambu Studio writes print time and filament usage only into the exported sliced 
 
 ### Phase 12 – Spool inventory (issue #3)
 Stock is tracked **per spool** (decided by the owner on 2026-12-22): a filament has several spools.
-- [ ] Tables for spools and their movements (added, consumed by a job, corrected), with `user_id`; the remaining weight is the sum of the movements
-- [ ] Add spools, correct the remaining weight, mark a spool as empty; history per spool
-- [ ] Job status "done" deducts the consumption incl. material waste. The user picks the spools; suggestion: the opened spool first, the rest from the next one. Undoing "done" reverses the movements
-- [ ] Jobs that were done before this phase are not deducted
-- [ ] Remaining weight in the filament list, warning below a configurable limit, hint in the calculator when the stock is too low
-- [ ] Isolation tests for spools and movements (user B → 404)
+- [x] Tables for spools and their movements (added, consumed by a job, corrected), with `user_id`; the remaining weight is the sum of the movements
+- [x] Add spools, correct the remaining weight, mark a spool as empty; history per spool
+- [x] Job status "done" deducts the consumption incl. material waste. The user picks the spools; suggestion: the opened spool first, the rest from the next one. Undoing "done" reverses the movements
+- [x] Jobs that were done before this phase are not deducted
+- [x] Remaining weight in the filament list, warning below a configurable limit, hint in the calculator when the stock is too low
+- [x] Isolation tests for spools and movements (user B → 404)
 - **Done when:** marking a job as done reduces the remaining weight of the chosen spools
 
 ## 12. Ideas for later (do not build now)

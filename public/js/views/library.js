@@ -16,7 +16,8 @@ import { createForm, errorText } from '../forms.js';
  * @param {object[]} config.fields    form field specs
  * @param {object} config.defaults    initial values for a new item
  * @param {(item) => (string|Node)[]} config.details  lines shown on the card
- * @param {(item) => string[]} [config.badges]
+ * @param {(item) => (string|Node)[]} [config.badges]
+ * @param {(item) => Node} [config.extraAction]  additional button on the card
  * @param {(form) => Node} [config.newFormHeader]  shown above the form for a new item
  * @param {boolean} [config.archivable=true]  false: no archive button (customers)
  * @param {(item) => string} [config.confirmDelete]  confirmation text for deleting
@@ -92,13 +93,16 @@ export async function renderLibrary(container, config) {
           'h3',
           {},
           item.name,
-          badges.map((badge) => h('span', { class: 'badge' }, badge)),
+          badges.map((badge) =>
+            badge instanceof Node ? badge : h('span', { class: 'badge' }, badge),
+          ),
         ),
         config.details(item).map((line) => h('p', { class: 'muted' }, line)),
       ),
       h(
         'div',
         { class: 'card-actions' },
+        config.extraAction?.(item),
         item.archived
           ? null
           : h(

@@ -41,6 +41,8 @@ export const jobSchema = calcSchema.extend({
   status: z.enum(JOB_STATUSES).default('draft'),
   customerId: id.nullish().transform((value) => value ?? null),
   sourceFileName: optionalText(255),
+  // only used with status "done": the spools to deduct from; left out → suggested spools
+  spoolIds: z.array(id).max(200).optional(),
   notes: optionalText(5000),
 });
 

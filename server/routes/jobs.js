@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { jobSchema, listQuerySchema } from '../jobs/schema.js';
 import { currentPrices, mergeSnapshot, pricesChanged, calculate } from '../jobs/pricing.js';
 import { jobsToCsv } from '../jobs/csv.js';
+import { deductJob, resyncJob, returnJob, jobStock } from '../jobs/stock.js';
 import { findCustomer, toCustomer } from './customers.js';
 
 // Every query filters by the session user's id (hard rule 1). job_filaments and job_extras
@@ -91,6 +92,7 @@ function toJob(db, userId, row) {
     customer: customer ? toCustomer(customer) : null,
     snapshot,
     result: JSON.parse(row.result_json),
+    stock: jobStock(db, userId, row),
     // the printer/filaments can be archived, but not deleted while a job uses them
     pricesChanged: pricesChanged(snapshot, currentPrices(db, userId, values)),
     createdAt: row.created_at,
@@ -174,8 +176,18 @@ function insertJob(db, userId, data, snapshot) {
       )
       .run(userId, ...columnValues(data, snapshot, result)).lastInsertRowid;
     writeRows(db, id, data);
+    if (data.status === 'done') deductJob(db, userId, findJob(db, userId, id), data.spoolIds);
     return id;
   })();
+}
+
+/** Book the filament of an edited job; `before` is the job row as it was. */
+function updateStock(db, userId, before, spoolIds) {
+  const after = findJob(db, userId, before.id);
+  if (after.status !== 'done') {
+    if (before.status === 'done') returnJob(db, userId, before.id);
+  } else if (before.status !== 'done' || spoolIds) deductJob(db, userId, after, spoolIds);
+  else resyncJob(db, userId, before, after);
 }
 
 function updateJob(db, userId, id, data, snapshot) {
@@ -264,7 +276,10 @@ export function jobsRouter() {
       JSON.parse(row.snapshot_json),
       currentPrices(db, req.user.id, data),
     );
-    updateJob(db, req.user.id, id, data, snapshot);
+    db.transaction(() => {
+      updateJob(db, req.user.id, id, data, snapshot);
+      updateStock(db, req.user.id, row, data.spoolIds);
+    })();
     res.json({ job: toJob(db, req.user.id, findJob(db, req.user.id, id)) });
   });
 
@@ -287,7 +302,7 @@ export function jobsRouter() {
     res.status(201).json({ job: toJob(db, req.user.id, findJob(db, req.user.id, id)) });
   });
 
-  // Replace the frozen prices with the current ones on purpose
+  // Replace the frozen prices with the current ones on purpose (never touches the stock)
   router.post('/:id/recalculate', (req, res) => {
     const { db } = req.app.locals;
     const id = parseId(req.params.id);

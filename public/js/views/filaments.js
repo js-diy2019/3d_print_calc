@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.js';
 import { formatEuro, formatNumber } from '../format.js';
-import { colorSwatch } from '../dom.js';
+import { h, colorSwatch } from '../dom.js';
+import { api } from '../api.js';
 import { catalogPicker } from './catalog-picker.js';
 import { renderLibrary } from './library.js';
 
@@ -71,7 +72,23 @@ function colorLine(f) {
   return f.colorHex ? [colorSwatch(f.colorHex), ' ', text] : text;
 }
 
-export function render(container) {
+/** Stock line; filaments without recorded spools are not tracked. */
+function stockLine(f) {
+  if (f.stockG === null) return t('filaments.stockNone');
+  return t('filaments.stock', {
+    grams: formatNumber(f.stockG, 0),
+    count: t(f.spoolCount === 1 ? 'spools.countOne' : 'spools.count', { count: f.spoolCount }),
+  });
+}
+
+export async function render(container) {
+  // without the settings only the warning is missing; the list reports its own errors
+  const lowStockG = await api
+    .get('/settings')
+    .then(({ settings }) => settings.lowStockG)
+    .catch(() => 0);
+  const isLow = (f) => !f.archived && f.stockG !== null && f.stockG < lowStockG;
+
   return renderLibrary(container, {
     path: '/filaments',
     listKey: 'filaments',
@@ -82,7 +99,14 @@ export function render(container) {
     fields: filamentFields(),
     defaults: { material: 'PLA', spoolWeightG: 1000, densityGCm3: 1.24 },
     newFormHeader: catalogPicker,
-    badges: (f) => [materialLabel(f.material)],
+    badges: (f) => [
+      materialLabel(f.material),
+      ...(isLow(f) ? [h('span', { class: 'badge badge-warn' }, t('filaments.lowStock'))] : []),
+    ],
+    extraAction: (f) =>
+      h('a', { href: `#/filaments/${f.id}/spools`, class: 'btn btn-small' }, t('spools.title')),
+    confirmDelete: (f) =>
+      f.stockG === null ? null : t('filaments.confirmDeleteWithSpools', { name: f.name }),
     details: (f) =>
       [
         colorLine(f),
@@ -92,6 +116,7 @@ export function render(container) {
             price: formatEuro((f.spoolPriceCt * 1000) / f.spoolWeightG),
           },
         )}`,
+        stockLine(f),
       ].filter(Boolean),
   });
 }
